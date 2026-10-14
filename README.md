@@ -15,13 +15,8 @@ The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main
 
 ## Before you install
 
-1. **Token.** In ShipItAnyway, open Access and create an MCP token (`sia_…`). Set it as an environment
-   variable in the shell or OS profile your agent starts from. Never commit it.
-
-   ```bash
-   export SIA_MCP_TOKEN=sia_xxx            # macOS / Linux
-   setx SIA_MCP_TOKEN sia_xxx              # Windows (new terminals)
-   ```
+1. **Token.** In ShipItAnyway, open Access and create an MCP token (`sia_…`). Store it as the
+   `SIA_MCP_TOKEN` environment variable (see [Setting the token](#setting-the-token)). Never commit it.
 
 2. **Server URL (self-hosted only).** The default is `https://sia.inworkglobal.com/mcp`. For another
    instance, set `SIA_MCP_URL=https://<host>/mcp` (Claude Code, OpenCode). For Codex, see
@@ -33,6 +28,64 @@ The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main
    ```bash
    gh auth login && gh auth setup-git
    ```
+
+## Setting the token
+
+The agent reads `SIA_MCP_TOKEN` from its own process environment when it starts. Set it once, then **restart
+the terminal, IDE or agent app**: running programs keep their old environment.
+
+These commands prompt for the token, so it never lands in your shell history.
+
+**macOS / Linux** (use `~/.bashrc` for bash, `~/.profile` for desktop sessions on Linux):
+
+```bash
+printf 'SIA token: '; read -rs SIA_MCP_TOKEN; echo
+echo "export SIA_MCP_TOKEN='$SIA_MCP_TOKEN'" >> ~/.zshrc
+```
+
+**Windows** (PowerShell; stored for your user, picked up by apps started afterwards):
+
+```powershell
+[Environment]::SetEnvironmentVariable('SIA_MCP_TOKEN', (Read-Host 'SIA token'), 'User')
+```
+
+### Desktop apps
+
+Apps opened from the Dock, Launchpad or Finder on macOS (Claude desktop, Codex app, VS Code, JetBrains) do not
+read `~/.zshrc`. Either start them from a terminal (`open -a "Visual Studio Code"`), or keep the token in the
+agent's own config:
+
+- **Claude Code:** add it to `~/.claude/settings.json`:
+
+  ```json
+  { "env": { "SIA_MCP_TOKEN": "sia_xxx" } }
+  ```
+
+- **Codex:** add a server with the same name to `~/.codex/config.toml`; it overrides the plugin's:
+
+  ```toml
+  [mcp_servers.shipitanyway]
+  url = "https://sia.inworkglobal.com/mcp"
+  http_headers = { Authorization = "Bearer sia_xxx" }
+  ```
+
+- **OpenCode:** environment only. Start it from a terminal.
+
+Both files are in your home directory, not in a repository. Keep it that way: never put the token in a
+project's `.claude/settings.json` or `.codex/config.toml`, which are usually committed. The token is stored in
+plain text either way; if a file leaks, revoke the token in ShipItAnyway → Access.
+
+### When the token is missing
+
+| Agent | What you see |
+| --- | --- |
+| Claude Code | `claude mcp list`: `plugin:sia:shipitanyway … ✘ Failed to connect … HTTP 401` |
+| Codex | No error: the `shipitanyway` tools are simply absent |
+| OpenCode | `opencode mcp list`: `✗ shipitanyway  failed: … (HTTP 401)` |
+
+Check from the same place the agent starts: `echo ${SIA_MCP_TOKEN:+set}` (macOS/Linux) or
+`[bool]$env:SIA_MCP_TOKEN` (PowerShell). An app started from the Dock or Start menu may still not see it;
+restart it after setting the variable, or use its config file as above.
 
 ## Claude Code
 
