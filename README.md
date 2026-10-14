@@ -90,7 +90,7 @@ update: the same `opencode plugin update …` command.
 
 ## Other agents
 
-Any agent that reads Agent Skills can use `skills/` directly. Copy or link `skills/sia-mcp-website-testing` into
+Any agent that reads Agent Skills can use `skills/` directly. Copy or link each folder in `skills/` into
 its skills folder (`~/.agents/skills`, `~/.claude/skills`, …). Then register the MCP server as streamable HTTP
 at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Update with `git pull`.
 

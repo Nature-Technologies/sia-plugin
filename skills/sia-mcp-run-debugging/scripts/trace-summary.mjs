@@ -59,9 +59,13 @@ const calls = events.filter((e) => e.type === 'after').flatMap((a) => {
   if (!b) return [];
   return [{ method: `${b.class}.${b.method}`, selector: b.params?.selector ?? b.params?.url ?? '', ms: Math.round(a.endTime - b.startTime), error: a.error?.message }];
 });
+// The runner probes candidate selectors with short waitForSelector calls; their failures are expected.
+const probe = (c) => c.method.endsWith('.waitForSelector') && c.ms <= 1000;
 const errored = calls.filter((c) => c.error);
-console.log(`\n== Failed Playwright calls (${errored.length})`);
-errored.forEach((c) => console.log(`${c.method} ${c.selector}\n   ${c.error.split('\n')[0]}`));
+const shown = errored.filter((c) => showAll || !probe(c));
+const probes = errored.length - shown.length;
+console.log(`\n== Failed Playwright calls (${shown.length}${probes ? `, plus ${probes} selector probes hidden; --all lists them` : ''})`);
+shown.forEach((c) => console.log(`${c.method} ${c.selector}\n   ${c.error.split('\n')[0]}`));
 
 console.log('\n== Slowest Playwright calls');
 [...calls].sort((x, y) => y.ms - x.ms).slice(0, 10).forEach((c) => console.log(`${String(c.ms).padStart(7)}ms  ${c.method} ${c.selector}`));

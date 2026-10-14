@@ -34,7 +34,7 @@ node <skill dir>/scripts/trace-summary.mjs trace          # add --all for every 
 ```
 
 It prints failed API requests (static-asset failures counted, not listed), distinct console errors, Playwright
-calls that errored, and the 10 slowest calls. URLs show `***` where an environment value (e.g. `BASE_URL`) was
+calls that errored (the platform's short selector probes counted, not listed), and the 10 slowest calls. URLs show `***` where an environment value (e.g. `BASE_URL`) was
 masked.
 
 ### Reading the summary
@@ -49,8 +49,10 @@ masked.
 - **Many static assets 404**: the site was mid-deploy or serves stale HTML; rerun before blaming the check.
 - **Console errors** from the app's own code near the failing step often name the real bug.
 - **Slow calls**: a step that took ~30 s usually shows `waitForSelector`/`expect` near 30000 ms; that call is what
-  stalled. Short (≤ 1 s) failed `waitForSelector` calls on a passing step are the platform's own probes:
-  ignore them.
+  stalled.
+- **Selector probes**: the platform tries candidate selectors with short (≤ 1 s) `waitForSelector` calls, and
+  most of them fail by design. The script hides them; with `--all`, ignore them unless they are the last call
+  before the failing step.
 
 ### Without Node
 
