@@ -43,9 +43,9 @@ Check it: `claude mcp list` shows `plugin:sia:shipitanyway … ✔ Connected`. T
 `mcp__plugin_sia_shipitanyway__*`.
 
 **Updates.** The plugin has no `version`, so every commit on `main` is a release. A `SessionStart` hook runs
-`claude plugin update sia@sia` in the background each time a session starts, and the update applies from the next
-session. You can also turn on Claude Code's own background updates: `/plugin` → Marketplaces → `sia` →
-Enable auto-update. Manual update: `claude plugin update sia@sia`.
+`claude plugin marketplace update sia && claude plugin update sia@sia` in the background each time a session starts,
+and the update applies from the next session. You can also turn on Claude Code's own background updates: `/plugin` → Marketplaces → `sia` →
+Enable auto-update. Manual update: the same two commands.
 
 ## Codex
 

@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "matcher": "startup",
-        "hooks": [{ "type": "command", "command": "claude plugin update sia@sia", "async": true }]
+        "hooks": [{ "type": "command", "command": "claude plugin marketplace update sia && claude plugin update sia@sia", "async": true }]
       }
     ]
   }
