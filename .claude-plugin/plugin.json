@@ -4,5 +4,6 @@
   "author": { "name": "Nature Technologies" },
   "homepage": "https://github.com/Nature-Technologies/sia-plugin",
   "repository": "https://github.com/Nature-Technologies/sia-plugin",
-  "keywords": ["shipitanyway", "playwright", "testing", "mcp"]
+  "keywords": ["shipitanyway", "playwright", "testing", "mcp"],
+  "hooks": "./claude/hooks.json"
 }

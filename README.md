@@ -47,7 +47,8 @@ Check it: `claude mcp list` shows `plugin:sia:shipitanyway … ✔ Connected`. T
 
 **Updates.** The plugin has no `version`, so every commit on `main` is a release. A `SessionStart` hook runs
 `claude plugin marketplace update sia && claude plugin update sia@sia` in the background each time a session starts,
-and the update applies from the next session. You can also turn on Claude Code's own background updates: `/plugin` → Marketplaces → `sia` →
+and the update applies from the next session (a session that ends within a few seconds, such as a quick
+`claude -p`, stops the hook before it finishes). You can also turn on Claude Code's own background updates: `/plugin` → Marketplaces → `sia` →
 Enable auto-update. Manual update: the same two commands.
 
 ## Codex
@@ -59,9 +60,8 @@ codex plugin add sia@sia
 
 Check it: `codex mcp list` shows `shipitanyway … SIA_MCP_TOKEN … Bearer token`.
 
-**Updates.** The plugin ships a `SessionStart` hook that runs `codex plugin marketplace upgrade sia` in the
-background. Codex only runs hooks you trust: open `/hooks` once and trust the `sia` hook. Manual update:
-`codex plugin marketplace upgrade sia`.
+**Updates.** Codex upgrades git marketplaces in the background each time it starts, so a new commit on `main`
+applies from the next session. Nothing to enable. Manual update: `codex plugin marketplace upgrade sia`.
 
 ### Codex: other server
 
@@ -100,8 +100,8 @@ at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Updat
 | --- | --- |
 | `skills/<name>/SKILL.md` | all harnesses |
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Claude Code; Codex reads the marketplace too |
-| `.mcp.json`, `hooks/hooks.json` | Claude Code |
-| `.codex-plugin/plugin.json`, `codex/mcp.json`, `codex/hooks.json` | Codex |
+| `.mcp.json`, `claude/hooks.json` | Claude Code (the hook lives outside `hooks/`, which Codex would also load) |
+| `.codex-plugin/plugin.json`, `codex/mcp.json` | Codex |
 | `package.json`, `opencode/index.js` | OpenCode |
 
 ## Adding a skill
