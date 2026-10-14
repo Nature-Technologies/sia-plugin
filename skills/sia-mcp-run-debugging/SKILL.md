@@ -1,0 +1,103 @@
+---
+name: sia-mcp-run-debugging
+description: Use when a ShipItAnyway run failed, errored, timed out, is stuck (PENDING, RUNNING, SUSPENDED), is slow, or is flaky — reading get_run evidence, decoding step errors, downloading screenshots and Playwright traces, reproducing in a live recording, healing selectors, and deciding between fixing the check, the site, or the environment. Also use for "why did this run fail", "this check is flaky", "the nightly suite is red". Tools are named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness. For writing new checks, use sia-mcp-website-testing.
+---
+
+# Debugging ShipItAnyway runs over MCP
+
+Work from evidence, cheapest first. Don't edit a check until you can say *which step* failed, *what the page
+showed* at that moment, and *why*.
+
+References:
+- `references/error-catalog.md`: error messages → cause → fix.
+- `references/artifacts.md`: downloading screenshots and traces and reading them.
+- `scripts/trace-summary.mjs`: summarises an unzipped trace (failed requests, console errors, failed and slow
+  Playwright calls). Needs Node 18+.
+
+## 1. Triage the set
+
+- `list_runs(projectId, since, status="FAILED")` (then `ERROR`, `CANCELLED`) to see what is red. For a suite or
+  batch, `get_run_batch(batchId)`.
+- Group failures: **same step, same error across many checks** → shared cause (login, environment, site down,
+  rate limit). **One check** → that check or that page. Debug one representative run per group.
+
+## 2. Read the run: `get_run(runId)`
+
+| Field | What it tells you |
+|---|---|
+| `status`, `error` | Final outcome and the run-level message |
+| `stepResults[]` | Per step: `index`, `action`, `target`, `status`, `durationMs`, `error`, `screenshot` (signed) |
+| `currentStep`, `totalSteps` | How far the run got (useful while RUNNING) |
+| `healedSteps[]` | Steps whose recorded selector failed but a healed one worked: the check is drifting |
+| `attempt`, `maxAttempts`, `previousAttempts[]` | Retries and the evidence of each earlier attempt |
+| `identity`, `identityLoginRunId` | Which saved login was used and the login run behind it: if the login failed, debug **that** run |
+| `currentWait` | For SUSPENDED: wait kind, signal name, step, resume/expiry times |
+| `stepsChanged` | The check was edited after this run; `test.steps` shows the *current* steps, not the ones that ran |
+| `cancelledBy`, `timedOut`, `activeMs`, `suspendedMs` | Who cancelled it; whether it hit the time limit |
+| `trace` | `{available, downloadUrl, viewerUrl}` or `{available:false, reason}`; `traceSegments` for resumed runs |
+| `environment` | The environment used: `variableKeys` only, never values |
+| `dataCaseName`, `dataCaseVariables`, `batchId` | The data case used (secrets masked) and its batch |
+
+The first failed entry in `stepResults` is the one to explain. Steps after it never ran.
+
+## 3. Classify
+
+1. **Look up the message** in `references/error-catalog.md`.
+2. **Look at the failing step's screenshot** (`…_failed.png`). Most "selector not found" errors are explained
+   by the page: a different page, an error banner, a cookie/consent modal, a spinner, a validation message.
+3. **Decide which bucket**:
+   - **Check bug**: wrong or ambiguous selector, missing wait, wrong expected value, stale after a redesign.
+   - **Site bug**: the page really misbehaves (error toast, 500 in the trace, wrong data). This is the finding;
+     report it, don't paper over it in the check.
+   - **Environment/data**: wrong `BASE_URL`, missing variable, expired credentials, leftover data from an
+     earlier failed run, a locked account.
+   - **Platform/load**: rate limits (429 on login), pool saturation (long PENDING), worker stall. Rerun alone
+     before changing anything.
+4. When the screenshot isn't enough, **open the trace** (`references/artifacts.md`): network status per
+   request and the Playwright call that stalled.
+
+## 4. Reproduce live
+
+```
+start_recording(projectId, url="{{BASE_URL}}/<failing page>", environmentId)
+… log in by typing {{VAR}} values, or navigate as the identity would …
+observe()                                  # real roles/names on the page right now
+click / assert with the candidate selector # does it resolve to exactly one element?
+finish_recording()                         # discard: nothing is saved unless you call save_test
+```
+
+## 5. Fix, then prove it
+
+- Edit with `update_test(testId, ops=[…])` using indices from `get_test` (re-read after `stepsChanged`).
+- Healed selector (`healedSteps[]` is non-empty): if the healed selector targets the right element,
+  `accept_healed_selector(runId, stepIndex)` writes it back (`stepIndex` = `healedSteps[].index`); otherwise fix the
+  step yourself. A passing run with healed steps is a warning: the next redesign may break it.
+- Identity problems: fix the login check or probe, then `invalidate_identity(identityId)`.
+- Leftover data from a failed create/delete check: delete it before rerunning.
+- **Rerun** with `trigger_run` and confirm PASSED. For a flake, run it 3× and require 3/3.
+
+## Flaky checks
+
+Flaky = passes and fails on the same code. Common causes, in order:
+1. Asserting before the page settles → add `waitForURL` / `waitForSelector`, or an assertion `timeout`.
+2. Ambiguous selector that sometimes matches 2 elements → `exact: true`, a narrower CSS scope, or `nth`.
+3. Shared test data between parallel runs → `{{RUN_ID}}` in names; one identity per role, never logged out.
+4. Rate limits and pool contention when many checks start together → stagger schedules; compare with a lone rerun.
+5. Retries hiding the problem: `previousAttempts` shows the failures a passing run absorbed.
+
+While fixing, `update_test quarantined: true` keeps the check running without failing suites/CI/alerts. Remove
+quarantine once it passes 3/3.
+
+## Stuck runs
+
+| Status | Meaning | Action |
+|---|---|---|
+| PENDING for long | Waiting for a worker slot (pool is small, default 3) | `list_runs status=RUNNING` to see what holds the pool; cancel stray runs |
+| RUNNING too long | A step is waiting on its timeout, or the run is long | `get_run` → `currentStep`; `cancel_run` stops it before the next step |
+| SUSPENDED | Waiting on `durableWait` or `waitForSignal` | `currentWait`; `resume_run(runId, signal, data)` or `cancel_run` |
+
+## Report
+
+For each failure: run id, failing step (index + action + target), bucket (check / site / environment /
+platform), evidence (screenshot or trace line), the fix applied, and the passing rerun id. Never paste secrets,
+resume URLs or signed artifact URLs into the report.

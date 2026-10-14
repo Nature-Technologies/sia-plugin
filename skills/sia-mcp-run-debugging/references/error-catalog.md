@@ -1,0 +1,57 @@
+# Error catalog
+
+Messages as they appear in `get_run` (`error` and `stepResults[].error`). `N` is the 1-based step number;
+`stepResults[].index` and `update_test` indices are 0-based (`index = N - 1`).
+
+## Selectors
+
+| Message (pattern) | Cause | Fix |
+|---|---|---|
+| `<action> failed: selector not found for step N. Tried: <sel> => 0; …` | Nothing matched the selector, its rewrites or the healing candidates | Check the screenshot: wrong page, element not rendered yet, renamed, or hidden behind a modal. Add a wait, fix the name, or dismiss the modal first |
+| `<action> failed: selector ambiguous for step N. "<sel>" matched K elements` | Names match as substrings, or the element repeats (rows, cards) | `exact: true` in the getBy options, scope with CSS `>>`, or `options.nth` |
+| `<action> failed for step N. Unique selector found: <sel>. <reason>` | The element was found but the action failed | Read `<reason>`, below |
+| `… Likely cause: The target is blocked by another element or overlay intercepting pointer events.` | Cookie banner, modal, toast or sticky header covers it | Close the overlay first, or wait for it to disappear (`waitForSelector` + `assertHidden`) |
+| `… The target element is not visible.` | Collapsed menu, inactive tab, display:none | Open the menu/tab first |
+| `… The target element is outside of the viewport.` | Off-screen in a scroll container | Target a visible ancestor first, or use a device with a larger viewport |
+| `… The target element is disabled.` | Form not valid yet, request in flight | Fill required fields first; `assertEnabled` before clicking |
+| `… The target element was detached before the action completed.` | Re-render (SPA) replaced the node | Wait for the page to settle (`waitForURL`, `waitForSelector`) before acting |
+| `… The locator matched multiple elements in strict mode.` / `strict mode violation … resolved to 2 elements` | Assertion target not unique | `options.nth: 0` or a narrower selector |
+| `<action> failed for step N. Match <n> of <sel>. …` | `nth` is out of range or that match is not actionable | Fewer matches than expected: check the screenshot, adjust `nth` |
+| `Unsafe locator rejected: "…"` | Selector outside the allowed grammar (chained calls, JS) | Rewrite with a single `page.getBy…`/`page.locator` call |
+
+## Assertions and waits
+
+| Message (pattern) | Cause | Fix |
+|---|---|---|
+| `expect(…).toBeVisible() … element(s) not found` / `Timeout … exceeded` | Not there within the timeout | Screenshot first. Then a longer `timeout`, a preceding wait, or a real site bug |
+| `toHaveText` / `toHaveURL` / `toHaveTitle` with Expected vs Received | Value differs | Received shows reality: fix `expected`, or it's a site bug. URL/title/attribute are regex unless `exact: true` (escape `?`, `.`, `+`) |
+| `Expected value is required` | Empty `expected` | Assert a real value |
+| `Negate (not) is only valid on assertions.` | `not` on a non-assert step | Remove it |
+| `Unresolved template variable in step N: …` | A `{{VAR}}` has no value in the environment or data case | `list_environments` keys; `set_environment_variables`; check spelling and case |
+| `keyboardPress failed: key is required…` / `<action> failed: selector is required…` | Incomplete step | Add the missing field |
+| `Fixture not found or not accessible: <id>` | Wrong fixture id or another project | `list_fixtures` |
+
+## Identities (saved logins)
+
+| Message | Cause | Fix |
+|---|---|---|
+| `Identity "<name>" login failed (run <id>)` | The login check failed | `get_run(<id>)` and debug the login run itself; then `invalidate_identity` |
+| `Probe selector not found for identity "<name>" after a fresh login (check probeSelector)` | Login worked but the probe selector/URL is wrong | Open `probeUrl` live, `observe`, fix with `update_identity`, then `invalidate_identity` |
+| `Probe URL origin is not covered by identity "<name>" login state` | Probe on a different host than the login | Use a probe URL on the signed-in origin |
+| `Probe URL for identity "<name>" is not allowed (http and https only)` | Bad scheme | Use http(s) |
+| `Timed out waiting for identity "<name>" login` | Another run's login for the same identity took too long | Rerun; if repeated, debug the login check (slow site, rate limit) |
+| `Identity "<name>" data case "<case>" is missing or disabled` | `loginDataCaseName` points nowhere | Fix the case name or enable it |
+| `A login check cannot contain wait steps` / `cannot itself run as an identity` | Invalid identity setup | Keep login checks plain: no waits, no identity |
+
+Signed-in pages that suddenly show the login form mid-run usually mean **a check logged out** while sharing the
+identity (server-side logout revokes the session for everyone). Give the logout check its own login.
+
+## Run-level states
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `cancelledBy` set, status FAILED | Someone cancelled it | Not a check failure |
+| `timedOut: true` | Run exceeded its time limit | Find the slow step via `durationMs`; split long flows |
+| PASSED but `previousAttempts` non-empty | Passed on retry: flaky | Treat as a failure to investigate; see Flaky checks in SKILL.md |
+| 429 in the trace on login | Login rate limit (10 / 5 min per IP; all runs share the worker IP) | Use identities; stagger schedules; rerun later |
+| A step takes ~30 s then passes | Waiting on a default timeout somewhere (or a platform stall on older servers) | Trace: find the call that waited; compare with a lone rerun |

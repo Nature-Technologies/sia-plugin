@@ -5,7 +5,10 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
 - **MCP connection** to a hosted ShipItAnyway server (`shipitanyway`), authenticated with a bearer token from
   the `SIA_MCP_TOKEN` environment variable.
 - **Skills** in `skills/` (Agent Skills format, `SKILL.md`):
-  - `sia-mcp-website-testing`: author, run and debug browser checks on a real website through the MCP.
+  - `sia-mcp-website-testing`: explore a site and author, harden, run and schedule browser checks (references:
+    tool reference, steps and selectors, recipes).
+  - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace
+    (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
 - **Auto-update** in each harness (see below).
 
 The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main repo). This plugin only connects to it.
