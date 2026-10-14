@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [{ "type": "command", "command": "claude plugin update sia@sia", "async": true }]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "sia",
+  "description": "ShipItAnyway plugins for coding agents.",
+  "owner": { "name": "Nature Technologies" },
+  "plugins": [
+    {
+      "name": "sia",
+      "source": "./",
+      "description": "ShipItAnyway MCP connection and website-testing skills."
+    }
+  ]
+}

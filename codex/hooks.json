@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [{ "type": "command", "command": "codex plugin marketplace upgrade sia", "async": true }]
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "shipitanyway": {
+      "type": "http",
+      "url": "${SIA_MCP_URL:-https://sia.inworkglobal.com/mcp}",
+      "headers": { "Authorization": "Bearer ${SIA_MCP_TOKEN}" }
+    }
+  }
+}

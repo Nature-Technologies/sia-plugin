@@ -1,0 +1,9 @@
+{
+  "name": "sia-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ShipItAnyway MCP connection and website-testing skills for OpenCode (also a Claude Code and Codex plugin).",
+  "type": "module",
+  "main": "opencode/index.js",
+  "repository": { "type": "git", "url": "git+https://github.com/Nature-Technologies/sia-plugin.git" }
+}

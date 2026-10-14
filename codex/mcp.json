@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shipitanyway": {
+      "url": "https://sia.inworkglobal.com/mcp",
+      "bearer_token_env_var": "SIA_MCP_TOKEN"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "sia",
+  "description": "ShipItAnyway for coding agents: connects the hosted ShipItAnyway MCP server and adds skills for testing and debugging real websites with it.",
+  "skills": "./skills/",
+  "mcpServers": "./codex/mcp.json",
+  "hooks": "./codex/hooks.json"
+}
