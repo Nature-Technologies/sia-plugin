@@ -13,6 +13,29 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
 
 The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main repo). This plugin only connects to it.
 
+## Quick install
+
+Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an MCP token from
+ShipItAnyway → Access.
+
+```bash
+npx github:Nature-Technologies/sia-plugin
+```
+
+It finds which of `claude`, `codex` and `opencode` are installed, asks for the token (hidden), checks it against
+the server, installs the plugin in each agent, and stores the token where that agent reads it, desktop apps
+included:
+
+| Agent | Token stored in |
+| --- | --- |
+| Claude Code | `env` in `~/.claude/settings.json` |
+| Codex | `[mcp_servers.shipitanyway]` in `~/.codex/config.toml` |
+| OpenCode | user environment variable (Windows), or `~/.config/sia/env` (owner-only), loaded from `~/.zshrc` / `~/.bashrc` + `~/.profile` |
+
+Then restart open terminals and agent apps (OpenCode: `opencode service restart`). Run it again to replace the
+token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-stdin` to pipe the token in
+(for scripts, or a terminal where the hidden prompt doesn't work). The rest of this page is the manual setup.
+
 ## Before you install
 
 1. **Token.** In ShipItAnyway, open Access and create an MCP token (`sia_…`). Store it as the
@@ -156,6 +179,7 @@ at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Updat
 | `.mcp.json`, `claude/hooks.json` | Claude Code (the hook lives outside `hooks/`, which Codex would also load) |
 | `.codex-plugin/plugin.json`, `codex/mcp.json` | Codex |
 | `package.json`, `opencode/index.js` | OpenCode |
+| `bin/install.mjs` | `npx` installer for all three |
 
 ## Adding a skill
 
