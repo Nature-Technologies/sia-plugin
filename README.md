@@ -5,6 +5,9 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
 - **MCP connection** to a hosted ShipItAnyway server (`shipitanyway`), authenticated with a bearer token from
   the `SIA_MCP_TOKEN` environment variable.
 - **Skills** in `skills/` (Agent Skills format, `SKILL.md`):
+  - `sia-system-model`: model an unfamiliar system from its code, its requirements, a live site or a mix, as an
+    end-user ontology with Mermaid diagrams, a requirements gap list and a check plan (references: model
+    template, extraction guide).
   - `sia-mcp-website-testing`: explore a site and author, harden, run and schedule browser checks (references:
     tool reference, steps and selectors, recipes).
   - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace

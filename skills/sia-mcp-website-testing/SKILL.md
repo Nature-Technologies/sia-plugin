@@ -14,7 +14,9 @@ References (read when needed):
 - `references/patterns.md`: recipes (login identity, role matrix, create-and-clean-up, data-driven, email/OTP
   via signal, CI correlation, nightly suite).
 
-When a run fails, switch to the **sia-mcp-run-debugging** skill.
+When a run fails, switch to the **sia-mcp-run-debugging** skill. For a system you don't know yet, or to validate
+requirements, build a model first with **sia-system-model**. If `.sia/system-model.md` exists, read it and build its
+check plan: record each saved test id next to its `CHK-` row. Any SIA file you write in a project goes under `.sia/`.
 
 ## Workflow
 

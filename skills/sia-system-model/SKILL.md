@@ -1,0 +1,121 @@
+---
+name: sia-system-model
+description: Use before writing ShipItAnyway checks for a system you don't know yet, from a codebase, user requirements, a live site, or any mix — "model this app", "map the system before testing", "what should we test", "validate these requirements", "build a test plan", "ontology/diagram of the app". Builds an end-user ontology (roles, things, screens, capabilities, states, rules, outside touchpoints) with Mermaid diagrams, traces every requirement to it, lists the gaps between requirements and code, and derives a check plan that sia-mcp-website-testing turns into checks. Not for writing or running checks (sia-mcp-website-testing) or failed runs (sia-mcp-run-debugging).
+---
+
+# Modelling a system for end-user testing
+
+ShipItAnyway (SIA) checks a system **the way its users see it**: through a browser, as a role, by what
+appears on screen. Before writing checks for an unfamiliar system, build a model of it from that viewpoint.
+The model answers: who uses it, what they can see and do, what must be true, and how we would see it fail.
+
+Output: one file, `.sia/system-model.md` in the user's project (template: `references/model-template.md`).
+Everything SIA-related in a project (models, plans, notes) goes under `.sia/`, never `sia/`.
+Then hand the check plan in it to **sia-mcp-website-testing**.
+
+References:
+- `references/model-template.md`: the output file, section by section, with ID scheme and Mermaid shapes.
+- `references/extraction-guide.md`: where each element hides in code (by stack), in requirement documents,
+  and on a live site.
+
+## Principles
+
+- **End-user viewpoint only.** Model what a user can see or cause: screens, controls, messages, data shown,
+  emails received. Internal parts (queues, tables, services) appear only through an outcome a user observes.
+  "Order row inserted" is not testable here; "the order shows in My orders with status Pending" is.
+- **Every element has a source and a status.** Source: `code:path:line`, `req:doc#section`,
+  `observed:url`, or `asked:user`. Status:
+  - **Confirmed**: requirement and code (or observed site) agree.
+  - **Req-only**: required, not found in code or on the site. A check for it should fail today: a gap.
+  - **Code-only**: built, not required. Ask whether it is intended; it still gets a check if users can reach it.
+  - **Conflict**: requirement and code disagree. Name both versions; the user decides which is right.
+  - **Assumed**: inferred, no source. Keep these few and list them as questions.
+- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `REQ-`, `CHK-`) so checks, runs and
+  later model revisions refer to the same thing.
+- **Names, never values.** Record that a credential or URL is needed as a variable name (`ADMIN_PASSWORD`,
+  `BASE_URL`). Never copy secrets, tokens or personal data from `.env`, config, seeds or fixtures.
+
+## Workflow
+
+### 1. Scope and inputs
+
+Find out what you have; don't stop to ask what you can look up.
+- **Codebase**: the repo you are in, or a path the user gives.
+- **Requirements**: PRD, user stories, tickets, README, acceptance criteria, a pasted brief. Give each
+  requirement a `REQ-` ID; split compound ones so each has one verifiable outcome.
+- **Live site**: a URL and, if needed, an SIA environment with credentials (`list_environments`).
+
+Mode follows from the inputs:
+
+| Inputs | Mode | Result |
+|---|---|---|
+| Requirements + code | Reconcile | Full model, gap list both ways. The most useful case. |
+| Code only | Recover | The requirements the code implies, each marked Code-only, to confirm with the user. |
+| Requirements only | Specify | Model of what *should* exist; every check is Req-only until a site exists. |
+| + live site (any mode) | Observe | Explore with `start_recording` / `observe` to confirm screens, names and messages. |
+
+A large system: model the whole at the level of roles and screens, then go deep only on the area the user
+cares about. Say what you left shallow.
+
+### 2. Extract
+
+Follow `references/extraction-guide.md`. Collect, in this order (each step narrows the next):
+1. **Roles** (`ROLE-`): every kind of user, plus *anonymous* and *other tenant/outsider*.
+2. **Entities** (`ENT-`): the things users see or create, their user-visible fields, how a user tells two
+   apart (name, number), and their relations (owns, contains, assigned to).
+3. **Screens** (`SCR-`): routes/pages, who can open them, how you get there (nav path).
+4. **Capabilities** (`CAP-`): *role* does *verb* on *entity* at *screen* → *observable outcome*. One per verb.
+5. **States** (`ST-`): lifecycle of each entity with more than one status; transitions name the capability
+   that causes them and the role allowed to.
+6. **Rules** (`RULE-`): validation, limits, uniqueness, permissions, business rules; each with the message or
+   behaviour a user sees when it is broken.
+7. **External touchpoints** (`EXT-`): email, SMS/OTP, payment, OAuth, webhooks, scheduled jobs, time-based
+   expiry. These decide which SIA features a check needs.
+
+### 3. Reconcile requirements
+
+For every `REQ-`: link the `CAP-`/`RULE-`/`ST-` items that satisfy it, set its status, and write its
+acceptance criteria as observable outcomes ("sees", "can't open", "receives"). A requirement with no
+observable outcome gets rewritten into one, or flagged as not end-user testable (performance, internals)
+with what would test it instead.
+
+Then the reverse pass: capabilities and rules with no requirement are Code-only.
+
+### 4. Draw
+
+Mermaid inside the model file (shapes in the template):
+- **Domain map**: entities and relations, with the roles that act on them.
+- **Screen map**: navigation between screens, labelled by role where access differs.
+- **State diagram** per stateful entity.
+- **Role × capability matrix** as a table (allowed / denied / not applicable), the source of permission checks.
+
+Keep each diagram readable (≤ ~25 nodes). Split by area rather than cram.
+
+### 5. Derive the check plan
+
+Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, then prune:
+
+| Model element | Checks |
+|---|---|
+| `CAP-` | Happy path: do it, assert the outcome the user sees. |
+| Matrix cell *denied* | Denied role: control absent **and** direct URL refused (catches UI-only gating). |
+| `ST-` transition | Reach the source state, trigger, assert the new state is shown; one for a forbidden transition. |
+| `RULE-` | One violating input per rule, assert the message; boundary values as data cases. |
+| `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
+| Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
+| Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
+| `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
+
+Prioritise: P1 = core journeys and permission denials, P2 = rules and states, P3 = edge cases.
+Also list what the plan needs from SIA: environment variable **names**, one identity per role, data cases,
+suites (smoke = P1, regression = all), and anything a check can't do (two browsers at once, native apps, …).
+Check what already exists first (`list_environments`, `list_identities`, `list_suites`) and reuse it.
+
+### 6. Review with the user, then hand off
+
+Show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions
+(Assumed). Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
+
+Then switch to **sia-mcp-website-testing** and build the plan in priority order. When a check is saved, record its
+SIA test id next to its `CHK-` row. Update the model when the system or requirements change; keep IDs stable,
+mark removed items instead of renumbering.
