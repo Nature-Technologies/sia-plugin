@@ -4,8 +4,12 @@
 
 ```json
 { "action": "click", "selector": "page.getByRole('button', { name: 'Save' })",
-  "value": "…", "expected": "…", "options": { "exact": true, "not": false, "nth": 0, "timeout": 10000 } }
+  "value": "…", "expected": "…", "options": { "exact": true, "not": false, "nth": 0, "timeout": 10000 },
+  "title": "Save the form", "description": "…", "expectedResult": "…" }
 ```
+
+`title` (≤ 200), `description` and `expectedResult` (≤ 2000) are optional on every step and are read by people
+only; the worker ignores them. Write them so a tester who has never seen the page can follow them.
 
 ## Actions
 
@@ -29,6 +33,9 @@
 | `assertURL` / `assertTitle` | – | – | regex | `exact: true` for literal |
 | `durableWait` | – | `15m` / `2h` / `3d` | – | Suspends the run |
 | `waitForSignal` | – | signal name | – | `options.within` (default 24h, max 7d) |
+| `switchToNewTab` / `switchToTab` / `closeTab` | – | tab index (`switchToTab`) | – | Recorded by the tab tools; `switchToNewTab` takes `options.urlMatch` |
+| `saveValue` | ✓ (not for `url`) | variable name | – | `options.source` text, value, attribute or url; `options.attribute` with attribute. Later steps use `{{name}}` |
+| `manual` | – | – | – | Done by a person. `title` required; no selector, value, expected, frame or options. Optional `manual` settings. See `manual-and-hybrid.md` |
 
 `expected` must not be empty ("Expected value is required").
 
@@ -79,6 +86,8 @@ Resolved at run time in `selector`, `value` and `expected`:
 | `{{RUN_ID}}` | Unique per attempt: the run id, or `<id>-<n>` on retry n; same across a pause |
 | `{{signal.<key>}}` | Data delivered by `resume_run` to a `waitForSignal` step; usable after it |
 | `{{RESUME_URL}}` | A URL that resumes this run when requested; give it to an external system (webhook, email link) |
+| `{{<name>}}` from `saveValue` | A value read from the page by an earlier `saveValue` step; treated as a secret |
+| `{{manual.<key>}}` | A value a person entered at an earlier manual step (`manual.inputs`); usable after it |
 
 A step whose variable is undefined at run time fails before acting. Secret values are masked as `***` in
 results, errors and traces.

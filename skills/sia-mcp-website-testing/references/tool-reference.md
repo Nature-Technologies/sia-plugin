@@ -10,9 +10,9 @@ the tool's schema, trust the schema.
 |---|---|---|
 | `list_projects` | – | projects you can access |
 | `list_environments` | `projectId` | environments with variable **keys** (values never returned) |
-| `get_environment` | `environmentId` | one environment, keys only |
-| `list_tests` | `projectId?` | `{id, name, url}` per check |
-| `get_test` | `testId` | full check: steps (with indices), identity, retries, quarantine, data cases (secrets masked) |
+| `get_environment` | `environmentId, projectId?` | one environment, keys only. `projectId` is needed to read a product environment shared with that project |
+| `list_tests` | `projectId?` | `{id, name, url, mode}` per check; `mode` is AUTOMATED, MANUAL or HYBRID |
+| `get_test` | `testId` | full check: goal, mode, steps (with indices and people fields), identity, retries, quarantine, data cases (secrets masked) |
 | `list_suites` | `projectId` | suites with their check ids |
 | `list_identities` | `projectId` | saved logins (session state never returned) |
 | `list_fixtures` | `projectId` | uploadable files, for `upload` steps |
@@ -32,7 +32,11 @@ the tool's schema, trust the schema.
 | `wait` | `for=selector\|url, selector?, url?, exact?, timeout?` | Records `waitForSelector` / `waitForURL` |
 | `finish_recording` | – | Stops the browser, returns the recorded steps |
 | `validate_test` | – | Replays the finished recording; reports bad selectors. Call after `finish_recording`, before `save_test` |
-| `save_test` | `name, environmentId?, device?` | Finishes an active recording automatically and creates the check |
+| `switch_to_new_tab` | `urlMatch?, timeout?` | Makes the oldest tab not yet switched to (optionally matching the `urlMatch` regex) the active page. A popup opened by a click or key press within about 500 ms is followed automatically (the result says `auto-recorded: switchToNewTab`) |
+| `switch_to_tab` | `index` | 0-based tab, in the order tabs opened (`observe` shows "tab N of M"). Use after a page closed its own tab |
+| `close_tab` | – | Closes the active tab and returns to the previous one |
+| `save_value` | `name, source=text\|value\|attribute\|url, selector?, attribute?, frame?, timeout?` | Reads text, an input value, an attribute or the URL into `{{name}}` for later steps. The value is treated as a secret and never returned. `selector` is not used with `url`; `attribute` only with `attribute`. `RUN_ID` and `RESUME_URL` are reserved names |
+| `save_test` | `name, goal?, environmentId?, device?` | Finishes an active recording automatically and creates the check. `goal`: what it proves, in plain words |
 
 Every recording action returns the new page view: read it before the next action.
 
@@ -40,7 +44,7 @@ Every recording action returns the new page view: read it before the next action
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `update_test` | `testId, ops?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?` | `ops`: `insert{index,step}`, `replace{index,step}`, `delete{index}`, `move{from,to}`, applied in order. `identityId`/`environmentId` `null` clears. `retryCount` 0–3 |
+| `update_test` | `testId, ops?, goal?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops`: `insert{index,step}`, `replace{index,step}`, `delete{index}`, `move{from,to}`, applied in order. `identityId`/`environmentId`/`goal` `null` clears. `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`) |
 | `delete_test` | `testId` | |
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |
 | `delete_test_data_case` | `testId, name` | |
@@ -60,11 +64,23 @@ Every recording action returns the new page view: read it before the next action
 |---|---|---|
 | `trigger_run` | `environmentId, testId \| suiteId, identityId?, ci?{repo, sha, ref?, prNumber?, runUrl?}` | `ci` links runs to a commit; suite runs post a GitHub status when the project has a token |
 | `list_runs` | `projectId, status?, trigger?, since?, testId?, limit?, cursor?` | status: PENDING, RUNNING, SUSPENDED, PASSED, FAILED, ERROR, CANCELLED |
-| `get_run` | `runId` | Full evidence; see the debugging skill |
+| `get_run` | `runId` | Full evidence; see the debugging skill. Also `executionMode` (AUTOMATED or MANUAL: run by the worker or by a person), `executedByEmail`, and `review` (`null` when not reviewed; `state` APPROVED, REJECTED or IN_PROGRESS, `verdict`, `note`, `stepVerdicts`, `reviewerEmail`, `decidedAt`). A review never changes the run status, and only a person writes one, in the web app |
 | `get_run_batch` | `batchId` | A batch of runs (e.g. one per data case) |
 | `cancel_run` | `runId` | Paused/queued: ends now. Running: stops before its next step (`requested`). Ends FAILED with `cancelledBy` |
 | `resume_run` | `runId, signal?, data?` | Delivers a signal (or ends a durable wait now); `data` is ≤ 20 flat string keys |
 | `get_resume_url` | `runId` | Reveals a live resume credential: only to hand to an external system |
+| `list_manual_tasks` | `projectId?` | Manual steps that automated runs are paused at (title, inputs, deadline). Read-only: a person completes them in the web app |
+| `get_manual_task` | `runId, stepIndex` | One paused manual step with the check's goal and steps. Read-only |
+
+`trigger_run` is refused for a MANUAL check, and for a HYBRID check when the server's `MANUAL_STEPS_ENABLED` is
+off or step 1 is manual; a person runs those in the web app.
+
+## Products and flows
+
+`list_organizations`, `list_products`, `get_product`, `list_product_environments`, `create_product_environment`,
+`list_product_identities`, `create_product_identity`, `list_flows`, `get_flow`, `start_flow_recording`,
+`switch_session`, `save_flow`, `create_flow`, `update_flow`, `delete_flow`, `run_flow`, `trigger_product_run`:
+parameters and rules in `flows-and-products.md`.
 
 ## Project setup
 

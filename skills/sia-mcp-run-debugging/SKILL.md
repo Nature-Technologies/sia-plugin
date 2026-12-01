@@ -95,6 +95,7 @@ quarantine once it passes 3/3.
 | PENDING for long | Waiting for a worker slot (pool is small, default 3) | `list_runs status=RUNNING` to see what holds the pool; cancel stray runs |
 | RUNNING too long | A step is waiting on its timeout, or the run is long | `get_run` → `currentStep`; `cancel_run` stops it before the next step |
 | SUSPENDED | Waiting on `durableWait` or `waitForSignal` | `currentWait`; `resume_run(runId, signal, data)` or `cancel_run` |
+| SUSPENDED at a `manual` step | A HYBRID check is waiting for a person | `list_manual_tasks` / `get_manual_task` (read-only). Only a person completes it in the web app; `resume_run` is refused there. `cancel_run` ends it |
 
 ## Report
 
