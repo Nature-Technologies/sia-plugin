@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { describeTools, probeTools } from './probe.mjs';
 
 const REPO = 'https://github.com/Nature-Technologies/sia-plugin.git';
 const DEFAULT_URL = 'https://sia.inworkglobal.com/mcp';
@@ -79,8 +80,13 @@ async function checkToken(token) {
     return;
   }
   if (res.status === 401 || res.status === 403) fail(`${url} rejected the token (HTTP ${res.status}). Create a new one in ShipItAnyway → Access.`);
-  if (!res.ok) console.warn(`! ${url} answered HTTP ${res.status}; storing the token anyway.`);
-  else console.log(`✔ Token accepted by ${url}`);
+  if (!res.ok) { console.warn(`! ${url} answered HTTP ${res.status}; storing the token anyway.`); return; }
+  console.log(`✔ Token accepted by ${url}`);
+  const sessionId = res.headers.get('mcp-session-id');
+  await res.body?.cancel().catch(() => {}); // the initialize reply is not needed: never leave it half-read
+  // The server shows only the tools the token's scopes allow: say whether the ones the plugin needs are there.
+  const line = describeTools(await probeTools({ url, token, sessionId }));
+  if (line) (line.level === 'warn' ? console.warn : console.log)(line.text);
 }
 
 const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});

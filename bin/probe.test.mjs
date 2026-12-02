@@ -1,0 +1,63 @@
+// Run: node --test bin/
+// The installer's tool probe (PR #2 review): which plugin tools a token unlocks, read correctly from JSON or SSE replies
+// across pages, the session always closed, and a warning only when tools the plugin needs are missing.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CORE_TOOLS, describeTools, probeTools } from './probe.mjs';
+
+const ALL = [...CORE_TOOLS, 'list_projects', 'list_organizations', 'list_products', 'get_product', 'create_flow'];
+
+// A fake MCP server: tools/list answers in pages of `pageSize`, as JSON or as SSE (optionally after a notification).
+function fakeServer(names, { pageSize = 100, sse = false, noiseFirst = false } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const body = init.body ? JSON.parse(init.body) : null;
+    calls.push({ method: init.method, rpc: body?.method, session: init.headers['mcp-session-id'] });
+    if (init.method === 'DELETE' || !body?.id) return new Response(null, { status: 202 });
+    const start = Number(body.params?.cursor ?? 0);
+    const page = names.slice(start, start + pageSize).map((name) => ({ name }));
+    const next = start + pageSize < names.length ? String(start + pageSize) : undefined;
+    const reply = { jsonrpc: '2.0', id: body.id, result: { tools: page, ...(next ? { nextCursor: next } : {}) } };
+    if (!sse) return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
+    const noise = noiseFirst ? `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/message', params: {} })}\n\n` : '';
+    return new Response(`${noise}event: message\ndata: ${JSON.stringify(reply)}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+  };
+  return { fetchImpl, calls };
+}
+
+test('counts every tool across pages and finds the core tools; the session is closed with DELETE', async () => {
+  const { fetchImpl, calls } = fakeServer(ALL, { pageSize: 4 });
+  const r = await probeTools({ url: 'http://m/mcp', token: 't', sessionId: 's1', fetchImpl });
+  assert.deepEqual(r, { count: ALL.length, missing: [] });
+  assert.equal(calls.filter((c) => c.rpc === 'tools/list').length, Math.ceil(ALL.length / 4), 'followed nextCursor');
+  assert.deepEqual(calls.at(-1), { method: 'DELETE', rpc: undefined, session: 's1' });
+});
+
+test('an SSE reply is read from the data line of the response, not a notification sent before it', async () => {
+  const { fetchImpl } = fakeServer(ALL, { sse: true, noiseFirst: true });
+  assert.deepEqual(await probeTools({ url: 'u', token: 't', sessionId: 's', fetchImpl }), { count: ALL.length, missing: [] });
+});
+
+test('a narrow token (discovery tools only, or checks:read only) is reported with the core tools it is missing', async () => {
+  const { fetchImpl } = fakeServer(['list_projects', 'list_organizations', 'list_products', 'get_product', 'list_tests', 'get_test']);
+  const r = await probeTools({ url: 'u', token: 't', sessionId: 's', fetchImpl });
+  assert.equal(r.count, 6);
+  assert.deepEqual(r.missing, CORE_TOOLS.filter((n) => !['list_tests', 'get_test'].includes(n)));
+  const d = describeTools(r);
+  assert.equal(d.level, 'warn');
+  assert.match(d.text, /SIA plugin \(MCP\)/);
+  assert.match(d.text, /save_test/);
+});
+
+test('a full token gets one plain line and no hint', () => {
+  assert.deepEqual(describeTools({ count: 65, missing: [] }), { level: 'ok', text: '✔ The token unlocks 65 tools.' });
+});
+
+test('any failure (no session, bad reply, network) gives no result and still closes the session', async () => {
+  assert.equal(await probeTools({ url: 'u', token: 't', sessionId: null, fetchImpl: async () => { throw new Error('x'); } }), null);
+  const calls = [];
+  const broken = async (_u, init) => { calls.push(init.method); if (init.method === 'DELETE') return new Response(null); return new Response('not json'); };
+  assert.equal(await probeTools({ url: 'u', token: 't', sessionId: 's', fetchImpl: broken }), null);
+  assert.equal(calls.at(-1), 'DELETE');
+  assert.equal(describeTools(null), null);
+});

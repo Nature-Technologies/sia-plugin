@@ -19,8 +19,8 @@ The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main
 
 ## Quick install
 
-Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an MCP token from
-ShipItAnyway → Access.
+Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an API token from
+ShipItAnyway → Access, created with the **SIA plugin (MCP)** preset.
 
 ```bash
 npx github:Nature-Technologies/sia-plugin
@@ -42,22 +42,32 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
 
 ## Before you install
 
-1. **Token.** In ShipItAnyway, open Access and create an MCP token (`sia_…`). The server shows only the tools
-   the token's permissions allow:
+1. **Token.** In ShipItAnyway, open Access → API tokens → New API token, and click the **SIA plugin (MCP)**
+   preset (or leave the scopes empty for the user's full access). An existing token can be changed the same way with
+   **Edit**. The server shows only the tools the token's scopes allow, and each tool needs every scope its row lists:
 
-   | Permission | Tools |
+   | Scopes | Tools |
    | --- | --- |
-   | `checks:edit` | recording, saving and editing checks, flows, suites, identities, tab tools, `save_value` |
-   | `runs:read` or `checks:read` | projects, organizations, products, runs, manual tasks, suites, fixtures, identities, flows (read) |
+   | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
+   | `checks:read` | `list_tests`, `get_test`, suites, fixtures, identities (read) |
+   | `checks:edit` | recording, saving checks, suites, identities, tab tools, `save_value`, `accept_healed_selector` |
+   | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
+   | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
+   | `runs:review` | `list_manual_tasks`, `get_manual_task` |
+   | `flows:read` / `flows:edit` | read flows / create, record, change and delete flows (`save_flow` also needs `checks:edit`) |
    | `runs:trigger` | `trigger_run`, `run_flow`, `trigger_product_run`, `resume_run`, `cancel_run`, `get_resume_url`, `invalidate_identity` |
    | `environments:read` / `environments:edit` | read / create and change environments (project and product) |
    | `schedules:edit` | `create_schedule` |
    | `alerts:edit` | `create_channel` |
 
+   Flow tools appear only when products are turned on. The token is also limited to its user's own roles, so the
+   user needs these scopes too (`environments:edit` and `alerts:edit` are in the Admin role). The installer tells you
+   how many tools the token unlocks.
+
    A person still does some things in the web app only: completing manual steps, reviewing runs, manual
    browser sessions, modules, and sharing environments or logins between apps.
 
-   Store the token as the `SIA_MCP_TOKEN` environment variable (see [Setting the token](#setting-the-token)). Never commit it.
+   Store the token (`sia_…`) as the `SIA_MCP_TOKEN` environment variable (see [Setting the token](#setting-the-token)). Never commit it.
 
 2. **Server URL (self-hosted only).** The default is `https://sia.inworkglobal.com/mcp`. For another
    instance, set `SIA_MCP_URL=https://<host>/mcp` (Claude Code, OpenCode). For Codex, see
