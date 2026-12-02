@@ -18,8 +18,8 @@ The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main
 
 ## Quick install
 
-Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an MCP token from
-ShipItAnyway → Access.
+Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an API token from
+ShipItAnyway → Access, created with the **SIA plugin (MCP)** preset.
 
 ```bash
 npx github:Nature-Technologies/sia-plugin
@@ -41,7 +41,10 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
 
 ## Before you install
 
-1. **Token.** In ShipItAnyway, open Access and create an MCP token (`sia_…`). Store it as the
+1. **Token.** In ShipItAnyway, open Access → API tokens → New API token, and click the **SIA plugin (MCP)**
+   preset (or leave the scopes empty for the user's full access). The plugin shows only the tools the token's scopes
+   allow, so a token with fewer scopes shows fewer tools; the installer tells you how many it unlocks. The token is
+   also limited to its user's own roles, so the user needs those scopes too. Store the token (`sia_…`) as the
    `SIA_MCP_TOKEN` environment variable (see [Setting the token](#setting-the-token)). Never commit it.
 
 2. **Server URL (self-hosted only).** The default is `https://sia.inworkglobal.com/mcp`. For another

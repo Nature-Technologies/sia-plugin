@@ -79,8 +79,31 @@ async function checkToken(token) {
     return;
   }
   if (res.status === 401 || res.status === 403) fail(`${url} rejected the token (HTTP ${res.status}). Create a new one in ShipItAnyway → Access.`);
-  if (!res.ok) console.warn(`! ${url} answered HTTP ${res.status}; storing the token anyway.`);
-  else console.log(`✔ Token accepted by ${url}`);
+  if (!res.ok) { console.warn(`! ${url} answered HTTP ${res.status}; storing the token anyway.`); return; }
+  console.log(`✔ Token accepted by ${url}`);
+  await reportTools(token, res.headers.get('mcp-session-id'));
+}
+
+// The server shows only the tools the token's scopes allow, so a valid token can still unlock none. Count them and say
+// how to fix it. Never fatal: the token is stored either way.
+async function reportTools(token, sessionId) {
+  if (!sessionId) return;
+  const call = (body) => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${token}`, 'mcp-session-id': sessionId },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+  });
+  try {
+    await call({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    const res = await call({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const text = await res.text();
+    // A JSON body, or a server-sent event whose data line holds it.
+    const json = JSON.parse(text.trim().startsWith('{') ? text : (text.split('\n').find((l) => l.startsWith('data:')) ?? 'data: {}').slice(5));
+    const count = json.result?.tools?.length;
+    if (typeof count !== 'number') return;
+    if (count === 0) console.warn('! The token unlocks no tools. In ShipItAnyway → Access, create a token with the "SIA plugin (MCP)" preset (or no scopes).');
+    else console.log(`✔ The token unlocks ${count} tools. Missing some? Use the "SIA plugin (MCP)" preset when creating the token.`);
+  } catch { /* informational only */ }
 }
 
 const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
