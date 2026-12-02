@@ -1,6 +1,6 @@
 ---
 name: sia-mcp-website-testing
-description: Use when testing a real website with the ShipItAnyway MCP (tools such as list_projects, start_recording, save_test, update_test, trigger_run; named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness) — exploring a site, authoring browser checks, saved logins (identities), role-based checks, data-driven cases, waits/signals, suites, schedules and alerts, and running them. Also use for "dogfood", "regression-test a site", "write a check", "add a smoke test". For a failed, slow or flaky run, use sia-mcp-run-debugging instead.
+description: Use when testing a real website with the ShipItAnyway MCP (tools such as list_projects, start_recording, save_test, update_test, trigger_run; named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness) — exploring a site, authoring browser checks, saved logins (identities), role-based checks, data-driven cases, manual and hybrid checks (steps a person does), step titles and descriptions for testers, products and flows (one test across several apps and logins), waits/signals, suites, schedules and alerts, and running them. Also use for "dogfood", "regression-test a site", "write a check", "add a smoke test". For a failed, slow or flaky run, use sia-mcp-run-debugging instead.
 ---
 
 # Testing a real website with the ShipItAnyway MCP
@@ -13,10 +13,20 @@ References (read when needed):
 - `references/steps-and-selectors.md`: step actions, options matrix, selector grammar, variables.
 - `references/patterns.md`: recipes (login identity, role matrix, create-and-clean-up, data-driven, email/OTP
   via signal, CI correlation, nightly suite).
+- `references/manual-and-hybrid.md`: manual steps, MANUAL and HYBRID checks, goal / title / description /
+  expected result for people, and the rules against made-up content.
+- `references/flows-and-products.md`: products, flows that switch between apps and logins, product
+  environments and logins, product runs.
 
 When a run fails, switch to the **sia-mcp-run-debugging** skill. For a system you don't know yet, or to validate
 requirements, build a model first with **sia-system-model**. If `.sia/system-model.md` exists, read it and build its
 check plan: record each saved test id next to its `CHK-` row. Any SIA file you write in a project goes under `.sia/`.
+
+## Never make things up
+
+Selectors, expected text and rules come only from what you observed (`observe`, recorded steps), a document the
+user gave you, or the app's source code. Quote page text exactly. When you could not see or read something,
+write `[UNVERIFIED]` and ask; never fill it with a likely answer. Details: `references/manual-and-hybrid.md`.
 
 ## Workflow
 
@@ -28,6 +38,12 @@ check plan: record each saved test id next to its `CHK-` row. Any SIA file you w
 6. **Clean up and report**
 
 ### 1. Orient
+
+The server shows only the tools your token allows. If a tool you need is missing, the token lacks its
+permission (see the README); say so instead of working around it.
+
+For a test that crosses apps or logins (for example admin creates a dealer, then the dealer signs in), use a
+flow: start with `list_organizations` / `list_products` and follow `references/flows-and-products.md`.
 
 - `list_projects` → project id. `list_environments(projectId)` → environment ids and **variable keys**
   (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`, `list_fixtures`.
@@ -76,7 +92,12 @@ A check is done when:
 - [ ] Login is an **identity** (`update_test identityId`), not repeated login steps (see `patterns.md`).
 - [ ] Anything it creates is named `…-{{RUN_ID}}` and deleted at the end of the same check.
 - [ ] Side-effect checks have `retryCount: 0`; read-only checks may use `retryCount: 1–2`.
-- [ ] It passes twice in a row.
+- [ ] It has a `goal` (what it proves, in plain words), and steps a tester reads have a `title` and, where it
+      helps, an `expectedResult` quoting the real page text.
+- [ ] Steps the browser cannot do or judge (captcha, phone code, real payment, a visual judgement) are
+      `manual` steps with a title, description and expected result, which makes the check HYBRID or MANUAL
+      (see `references/manual-and-hybrid.md`).
+- [ ] It passes twice in a row (automated checks; a HYBRID check needs a person at each manual step).
 
 ### 5. Run and confirm
 
@@ -95,4 +116,5 @@ A check is done when:
 ### 6. Clean up and report
 
 - Delete scratch checks, suites and environments you created; list anything you left and why.
-- Report per check: id, what it covers, last run id + status, known limits.
+- Report per check: id, type (`mode`), what it covers, last run id + status, known limits, and every
+  `[UNVERIFIED]` item as a question.
