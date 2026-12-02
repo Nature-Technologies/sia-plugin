@@ -44,7 +44,7 @@ Every recording action returns the new page view: read it before the next action
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `update_test` | `testId, ops?, goal?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops`: `insert{index,step}`, `replace{index,step}`, `delete{index}`, `move{from,to}`, applied in order. `identityId`/`environmentId`/`goal` `null` clears. `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`) |
+| `update_test` | `testId, ops?, goal?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops`: `insert{index,step}`, `replace{index,step}`, `delete{index}`, `move{from,to}`, applied in order. `identityId`/`environmentId`/`goal` `null` clears. `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`). `allowPreempt` (default `true`) lets a run pause between steps so a person can use the browser node for a manual session; resume restores cookies, storage and the URL but not unsaved page state. Set `false` for checks with fragile page state. Flows are never paused |
 | `delete_test` | `testId` | |
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |
 | `delete_test_data_case` | `testId, name` | |

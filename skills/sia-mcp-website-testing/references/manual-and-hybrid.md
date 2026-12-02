@@ -39,8 +39,8 @@ A `manual` step has no `selector`, `value`, `expected`, `frame` or `options` (sa
 
 | `manual` field | Meaning |
 |---|---|
-| `within` | How long the run waits for a person, `1m`..`7d` (default `24h`); then the run fails |
-| `whenUnattended` | `wait` (default), `skip` the step, or `fail` the run when nobody can come |
+| `whenUnattended` | What the run does when it reaches the step: `wait` (default) pauses for a person; `skip` marks the step skipped at once and goes on (later `{{manual.<key>}}` stay unresolved); `fail` fails the run at once, with no retry. A login (identity) run always fails here |
+| `within` | Only with `wait`: how long the run waits for a person, `1m`..`7d` (default `24h`). When it runs out the run fails |
 | `inputs` | Up to 10 values the person enters (`key`, `label`, `secret?`, `required?`); later steps use them as `{{manual.<key>}}`. Secret ones are masked and scrubbed |
 | `allowAttachments` | The person may attach files (screenshots, documents) as evidence |
 | `notifyUserIds` | Only these users (and platform admins) may do the step; must be project members |
@@ -69,7 +69,7 @@ Example `ops` turning a recorded checkout into a HYBRID check that pauses for th
   { "op": "insert", "index": 4, "step": {
       "action": "manual",
       "title": "Pay with the test card on the bank page",
-      "description": "In the bank window, enter the test card from the team vault and confirm.",
+      "description": "In the bank window, enter the test card [UNVERIFIED: where testers get it] and confirm.",
       "expectedResult": "The bank page closes and the shop shows \"Payment received\".",
       "manual": { "within": "2h", "whenUnattended": "fail", "allowAttachments": true } } },
   { "op": "replace", "index": 5, "step": {
@@ -105,7 +105,9 @@ Descriptions are read by testers who trust them. Everything you write must come 
 
 - `list_manual_tasks(projectId?)` and `get_manual_task(runId, stepIndex)` show steps that automated runs are
   paused at (title, inputs asked for, deadline). They are **read-only**: a person completes, fails or blocks a
-  step in the web app; agents cannot, and `resume_run` without a signal is refused at a manual step.
+  step in the web app; agents cannot. `resume_run` never completes a manual step: without a signal it is refused,
+  and a signal is only stored for a later `waitForSignal` step while the manual step keeps waiting. Do not use
+  `resume_run` on a run paused at a manual step; `cancel_run` ends it.
 - A paused run shows as `SUSPENDED` in `list_runs`.
 - After a run, `get_run` shows who ran it (`executionMode` AUTOMATED or MANUAL, `executedByEmail`) and the
   person's `review` (APPROVED, REJECTED or IN_PROGRESS, with notes per step). Report these as they are; a review
