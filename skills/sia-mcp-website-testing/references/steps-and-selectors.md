@@ -14,7 +14,8 @@ Write them so a tester who has never seen the page can follow them.
 **Every recording call carries them.** `navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`,
 `switch_to_new_tab`, `switch_to_tab`, `close_tab`, `save_value` and `switch_session` take `title` (**required**:
 the call is refused without it) and `description` (write one). `insert` and `replace` ops need a `title` too.
-Steps you do not record (a popup follow-up the recorder adds itself) get a generated title.
+Steps you do not record get a generated title: the start page ("Open the start page"), a flow recording's first
+switch ("Start as <login> in <app>") and a popup follow-up ("Switch to the new tab").
 
 ```
 click("page.getByRole('button', { name: 'Sign in' })", title="Click Sign in", description="Submits the login form")
@@ -42,7 +43,8 @@ never touches its selector or value:
 { "op": "describe", "index": 3, "title": "Check the order total", "description": "The total shows 42.00" }
 ```
 
-It refuses a field that already has text ("Step 4 already has a title; pass overwrite: true to replace it").
+`index` is 0-based (as in `get_test`); messages show both: it refuses a field that already has text ("Step 4
+(index 3) already has a title; pass overwrite: true to replace it").
 Add `overwrite: true` only when the user asked you to rewrite that item. Fill only what is empty; leave a step
 blank when you cannot say what it is for, and report it.
 

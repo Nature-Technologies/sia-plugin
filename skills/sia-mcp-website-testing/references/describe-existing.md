@@ -7,7 +7,8 @@ Run this pass whenever you start work in an app or product, and when the user as
 
 1. **Scan.** `find_missing_text(projectId)` for an app, `find_missing_text(productId)` for a product (its flows
    and its apps' descriptions; the checks inside each app come from a scan of that app). Read-only. Items with
-   nothing missing are omitted. Step indices are 0-based, as in `get_test`.
+   nothing missing are omitted. Step indices are 0-based, as in `get_test` and the ops. Warnings show both ("Step 3 (index 2) has no
+   title"): use the `index`.
 2. **Read each item once, whole.** For every check or flow with gaps: `get_test` / `get_flow` once. Read the name,
    URL, every step, selector, value and assertion, then decide what the whole thing proves. Do not describe a
    step from its selector alone.

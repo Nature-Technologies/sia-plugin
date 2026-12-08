@@ -34,7 +34,7 @@ the light pass of **sia-system-model** first (roles + capabilities, from the liv
 | Tool | Parameters | Notes |
 |---|---|---|
 | `create_product` | `name, description, organizationId?` | `description` required. `organizationId` only if you belong to several organizations |
-| `create_app` | `name, description, startUrl?, productId?, organizationId?` | `description` required. `productId` puts the app inside that product. If the start URL or the product link fails, the app still exists: the result says so (`warning`); do **not** call `create_app` again, fix that step in SIA |
+| `create_app` | `name, description, startUrl?, productId?, organizationId?` | `description` required. `productId` puts the app inside that product. Organization: `organizationId` if given, else the product's, else your only one (with several and neither given, it asks for `organizationId`). If the start URL or the product link fails, the app still exists: the result says so (`warning`); do **not** call `create_app` again, fix that step in SIA |
 | `update_product` | `productId, description, overwrite?` | Description only |
 | `update_app` | `projectId, description, overwrite?` | Description only |
 
@@ -91,7 +91,8 @@ save_flow(name, goal, description)         # finishes the recording and creates 
   `manual-and-hybrid.md`, including the rules against made-up content. A `switch_session` title names the
   person and app: "Switch to the dealer portal", not "Switch session".
 - If the product requires step titles, saving a flow with a new or changed step lacking one fails: "Steps 3, 5 need
-  a title (this product requires step titles)". Add the titles and save again.
+  a title (this product requires step titles)". A flow recording never hits this (the recorder titles its first
+  switch "Start as <login> in <app>"); for `create_flow` / `update_flow`, add the titles and save again.
 
 ## Edit a flow
 

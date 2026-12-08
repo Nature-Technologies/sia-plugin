@@ -63,8 +63,12 @@ Rules:
   Send them only when `get_test` / `get_flow` shows them empty (or the user asked for that item).
 - Save results carry `warnings` (steps without a description, a missing goal or description). Fix them before
   you report, or list what stays blank and why.
-- If a project requires step titles, a save with a new or changed step lacking one fails with "need a title";
-  add the title and save again.
+- If a project requires step titles, a save with a new or changed step lacking one fails with "Steps 3, 5 need a
+  title". A recording never hits this: every recording call takes a `title`, and the recorder titles the steps it
+  adds itself (the start page "Open the start page", a flow's first switch "Start as <login> in <app>", a popup
+  "Switch to the new tab"). For `update_test` / `update_flow` / `create_flow`, add the titles and save again.
+- **Indices:** ops (`describe`, `insert`, `replace`, `delete`), `get_test`, `get_flow` and `find_missing_text` use
+  0-based `index`. Messages show both: "Step 3 (index 2) has no title" means `index: 2`.
 
 ## Workflow
 
@@ -124,7 +128,7 @@ save_test(name, goal, description, environmentId)   # finishes the recording and
 
 ### 4. Save, read back, harden
 
-`get_test(testId)` shows steps with indices. Edit with `update_test(testId, ops=[...])`:
+`get_test(testId)` shows steps with 0-based indices. Edit with `update_test(testId, ops=[...])`:
 `insert` (before index; index = step count appends), `replace`, `describe` (text only), `delete`, `move`. Each
 op's index refers to the list after the previous op. `insert` and `replace` steps need a `title`.
 
@@ -174,3 +178,5 @@ what the admin must add (`project:manage` for apps, `products:manage` for produc
 in the model file (`## Purpose`), and carry on with everything else.
 The same applies if one returns "This needs the project:manage permission on your token; ask an admin to add it"
 (or `products:manage`). Checks and flows do not need these tools. Do not retry, and do not work around it.
+That message appears only when the token really lacks the scope; any other `403` (e.g. no role in that app or
+product) comes back as the server sent it: tell the user which place refused you.
