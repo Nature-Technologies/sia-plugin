@@ -31,6 +31,19 @@ fill gaps only in the checks and flows you open with `get_test` / `get_flow` for
 6. **Report.** Per item: id, what you added, the steps left blank (check id + step number) and why, and anything
    that needs an admin permission.
 
+## Backfill expected results
+
+Steps recorded before `expectedResult` existed have none. `find_missing_text` and save warnings flag them ("Step N
+(index N-1) has no expected result") for `assert*`, `waitForURL`, `waitForSelector` and `manual` steps. Fill them
+in the same single `update_test` / `update_flow` as the rest of the pass:
+
+- A step with an `expected` value: set `expectedResult` from it, e.g. `Shows the text "<expected>"`.
+- A `waitForURL` step: `The page URL matches <expected>`.
+- A step with nothing observed (no `expected`, nothing you read on the page): leave it blank and list it in the
+  report (check id + step number). Never guess the text.
+- Use `describe` ops only (`{ "op": "describe", "index": 4, "expectedResult": "Shows the text \"Order saved\"" }`),
+  never `overwrite`: a non-empty `expectedResult` stays as the person wrote it.
+
 ## Example
 
 `find_missing_text(projectId)` returns, for check `login-smoke`: `missing: ['goal','description']`, steps

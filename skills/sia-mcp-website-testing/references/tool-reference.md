@@ -46,10 +46,23 @@ The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `asse
 
 Every recording action returns the new page view: read it before the next action.
 
+**`recordingId`.** `start_recording` and `start_flow_recording` results include a line `recordingId: <id>`. Every
+recording-scoped tool (`observe`, `navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`,
+`finish_recording`, `save_value`, `switch_to_new_tab`, `switch_to_tab`, `close_tab`, `switch_session`,
+`validate_test`, `save_test`, `save_flow`) takes an optional `recordingId`. Without it: one open recording is used;
+several give "Several recordings are open; pass recordingId"; an unknown id gives "No open recording with id <id>".
+The backend allows 5 recording sessions at once across all users; on 429 "Too many active recording sessions" wait
+`Retry-After` and retry.
+
+**`expectedResult`.** The recording tools accept `expectedResult` (max 2000 characters) next to `title` and
+`description`. Save warnings and `find_missing_text` flag "Step N (index N-1) has no expected result" for steps
+whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
+
 ## Editing checks
 
 | Tool | Parameters | Notes |
 |---|---|---|
+| `create_test` | `projectId, name, goal, description, url, steps[], environmentId, identityId?, device?, retryCount?` | Needs `checks:edit`. Each step needs a `title`; `environmentId` is required; `retryCount` 0-3. Runs a selector preflight (`POST /tests/validate`). Any `not_found`, `ambiguous` or `action_failed` returns `{saved: false, preflight}` and saves nothing (skipped steps do not block). Otherwise creates `[DRAFT] <name>`, quarantined, triggers one run, and returns `{saved: true, testId, name, quarantined: true, runId \| null, runError?, preflight, next, warnings?}`. The preflight is a selector check only (it skips waits, URL / title / hidden asserts, and steps after an unresolved `{{VAR}}` or a session switch): the runs are the real proof. Promote with `update_test` (see "Build from steps" in the skill) |
 | `update_test` | `testId, ops?, changeNote?, goal?, description?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops` (every `index` is 0-based, as in `get_test`; warnings say "Step N (index N-1)"): `insert{index,step}`, `replace{index,step}` (both need a step `title`), `describe{index, title?, description?, expectedResult?, overwrite?}` (text only; refuses non-empty text without `overwrite: true`), `delete{index}`, `move{from,to}`, applied in order. `changeNote` is the version's note (e.g. "Added titles and descriptions"). The result carries `warnings` for steps still lacking text, and for an empty goal or description. `identityId`/`environmentId`/`goal`/`description` `null` clears (never clear text you did not write). `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`). `allowPreempt` (default `true`) lets a run pause between steps so a person can use the browser node for a manual session; resume restores cookies, storage and the URL but not unsaved page state. Set `false` for checks with fragile page state. Flows are never paused |
 | `delete_test` | `testId` | |
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |
