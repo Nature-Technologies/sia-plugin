@@ -126,8 +126,9 @@ description is empty**. `list_products` / `list_projects` / `get_product` show c
 `update_product(productId, description)` for a product and `update_app(projectId, description)` for an app; do
 not pass `overwrite` unless the user asked you to replace that one (they refuse non-empty text). If the product
 or app does not exist yet, `create_product(name, description)` / `create_app(name, description, startUrl?,
-productId?)` with that paragraph. These tools need `project:manage` / `products:manage` on the token: on "ask an
-admin to add it", tell the user once what to add, keep the Purpose in the model file, and continue.
+productId?)` with that paragraph. These tools need `project:manage` / `products:manage` on the token, and with the
+plugin preset they are usually not in your tool list at all: treat a missing tool exactly like the "ask an
+admin to add it" error: tell the user once what to add, keep the Purpose in the model file, and continue.
 
 
 Then show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions

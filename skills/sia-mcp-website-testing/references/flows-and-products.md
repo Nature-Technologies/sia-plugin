@@ -41,8 +41,9 @@ the light pass of **sia-system-model** first (roles + capabilities, from the liv
 Rules: the update tools refuse an existing description unless `overwrite: true` (set it only when the user asked
 you to rewrite that one). They never change names, keys or the "steps must have titles" setting: that stays a
 person's call. Good description: "Online shop where customers browse products and pay by card; staff manage
-orders." Bad: "Shop app". The tools need `project:manage` / `products:manage`: on "ask an admin to add it", tell
-the user once which permission the admin must add, and carry on with the checks (see SKILL.md).
+orders." Bad: "Shop app". The tools need `project:manage` / `products:manage`. With the plugin preset they are
+usually not in your tool list at all: treat a missing tool exactly like the "ask an admin to add it" error. Tell
+the user once what to add, keep the Purpose text in the model file, and carry on with the checks (see SKILL.md).
 
 ## Product settings
 
@@ -59,10 +60,10 @@ refuses the flow otherwise ("login … is not available in this product").
 ```
 start_flow_recording(productId, projectId=<first app>, identityId=<product login>, environmentId?, startUrl?, device?)
 observe()                                   # read the page before acting
-type / click / select / assert / wait ...   # the same tools as a normal recording, each with a title
-switch_session(projectId=<other app>, identityId=<other login>, startUrl?, title="Switch to the dealer portal")
+type / click / select / assert / wait ...   # the same tools as a normal recording, each with a title and a description
+switch_session(projectId=<other app>, identityId=<other login>, startUrl?, title="Switch to the dealer portal", description="Continues as the dealer in the dealer app")
 observe()
-assert(...)
+assert(..., title="Check the new dealer is listed", description="The dealer created above appears in the list")
 save_flow(name, goal, description)         # finishes the recording and creates the flow
 ```
 

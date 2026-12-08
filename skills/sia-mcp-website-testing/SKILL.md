@@ -59,6 +59,8 @@ Rules:
   and list the step in your final report. A confident wrong title is worse than none.
 - **Never overwrite a person's text** (goal, description, title) unless the user asked for that item. `describe`
   ops and `update_app` / `update_product` refuse non-empty text unless `overwrite: true`; do not set it on your own.
+- `goal` / `description` on `update_test` / `update_flow` are **not guarded**: they replace whatever is there.
+  Send them only when `get_test` / `get_flow` shows them empty (or the user asked for that item).
 - Save results carry `warnings` (steps without a description, a missing goal or description). Fix them before
   you report, or list what stays blank and why.
 - If a project requires step titles, a save with a new or changed step lacking one fails with "need a title";
@@ -76,15 +78,17 @@ Rules:
 ### 1. Orient
 
 The server shows only the tools your token allows. If a tool you need is missing, the token lacks its
-permission (see the README); say so instead of working around it.
+permission (see the README); say so instead of working around it. For `create_app`, `update_app`,
+`create_product` and `update_product` that is expected: say it once and continue (see "Permissions for apps and
+products" below); it never stops the checks.
 
 For a test that crosses apps or logins (for example admin creates a dealer, then the dealer signs in), use a
 flow: start with `list_organizations` / `list_products` and follow `references/flows-and-products.md`.
 
-- `find_missing_text(projectId | productId)` first: it lists what lacks a goal, description or title. Gaps are
-  yours to fill (`references/describe-existing.md`).
 - `list_projects` → project id. `list_environments(projectId)` → environment ids and **variable keys**
   (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`, `list_fixtures`.
+- Then `find_missing_text(projectId | productId)`, with those ids: it lists what lacks a goal, description or
+  title. Gaps are yours to fill (`references/describe-existing.md`).
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
 - Throwaway or exploratory work goes in a sandbox project, not the team's real one.
 
@@ -100,13 +104,13 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
 
 ```
 start_recording(projectId, url="{{BASE_URL}}/login", environmentId)   # env resolves {{VAR}} in what you type
-type(selector, "{{ADMIN_USERNAME}}", title="Enter the admin email")   # the browser gets the value; the step keeps {{VAR}}
-type(selector, "{{ADMIN_PASSWORD}}", title="Enter the admin password")   # you never see the secret
+type(selector, "{{ADMIN_USERNAME}}", title="Enter the admin email", description="Types the admin email on the login form")   # the browser gets the value; the step keeps {{VAR}}
+type(selector, "{{ADMIN_PASSWORD}}", title="Enter the admin password", description="Types the admin password (never shown)")   # you never see the secret
 click("page.getByRole('button', { name: 'Sign in' })", title="Click Sign in", description="Submits the login form")
-wait(for="url", url="/dashboard", title="Wait for the dashboard")
+wait(for="url", url="/dashboard", title="Wait for the dashboard", description="Waits until sign-in has led to the dashboard")
 observe()                              # accessibility snapshot + screenshot: read real roles/names here
-navigate("{{BASE_URL}}/settings", title="Open the Settings page")
-assert(kind="visible", selector="page.getByRole('heading', { name: 'Settings' })", title="Check the Settings heading")
+navigate("{{BASE_URL}}/settings", title="Open the Settings page", description="Goes to the Settings page")
+assert(kind="visible", selector="page.getByRole('heading', { name: 'Settings' })", title="Check the Settings heading", description="The Settings heading is visible")
 save_test(name, goal, description, environmentId)   # finishes the recording and creates the check
 ```
 
@@ -164,6 +168,9 @@ A check is done when:
 ### Permissions for apps and products
 
 `create_app`, `update_app`, `create_product`, `update_product` need `project:manage` / `products:manage`, which
-the SIA plugin preset does not carry. If one returns "This needs the project:manage permission on your token; ask
-an admin to add it" (or `products:manage`), tell the user **once** what the admin must add, then carry on with
-everything else: checks and flows do not need them. Do not retry, and do not work around it.
+the SIA plugin preset does not carry. With the preset these tools are usually **not in your tool list at all** (the server hides tools the
+token's scopes do not allow). Treat a missing tool exactly like the "ask an admin" error: tell the user once
+what the admin must add (`project:manage` for apps, `products:manage` for products), keep the description text
+in the model file (`## Purpose`), and carry on with everything else.
+The same applies if one returns "This needs the project:manage permission on your token; ask an admin to add it"
+(or `products:manage`). Checks and flows do not need these tools. Do not retry, and do not work around it.

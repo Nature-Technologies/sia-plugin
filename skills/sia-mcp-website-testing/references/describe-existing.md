@@ -43,6 +43,10 @@ Step 3 stays blank and goes in the report: "login-smoke step 4: click on `div.x7
 
 ## Rules
 
+`goal` / `description` on `update_test` / `update_flow` are **not guarded**: they replace whatever is there. Send
+them only when `get_test` / `get_flow` shows them empty (or the user asked for that item). Only `describe` ops
+and `update_app` / `update_product` refuse non-empty text.
+
 | Do | Do not |
 |---|---|
 | Fill empty fields only | Overwrite text a person wrote (`describe` refuses without `overwrite: true`; do not set it unless the user asked for that item) |
