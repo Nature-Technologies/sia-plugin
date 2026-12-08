@@ -161,7 +161,8 @@ recording for multi-page discovery; use `create_test` for variants.
 3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, device?, retryCount?, preflight?)`.
    It runs a selector preflight, signed out and without environment values. In `block` mode (the default) it saves
    only if every step resolves; in `advise` mode it always saves and returns the report. `advise` is automatic when
-   `identityId` is set or the url or steps use `{{VAR}}` (the signed-out preflight cannot see those pages). Pass
+   `identityId` is set, the url or steps use `{{VAR}}` (the signed-out preflight cannot see those pages), or every
+   step is `manual` or an API `request`; a preflight error then never blocks the save. Pass
    `preflight: 'advise'` for a check expected to fail (a Req-only row, a known bug). On save it creates
    `[DRAFT] <name>`, quarantined, and triggers one run. Every result says `preflightMode` (`block` | `advise`).
 4. On `saved: false`, read `next`:
