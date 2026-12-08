@@ -18,7 +18,7 @@ Build every check and flow below as a ShipItAnyway check or flow that has passed
 
 ## Rows
 
-<the package's CHK- / FLW- rows, copied from the check plan in .sia/system-model.md, with the columns
+<the package's CHK- / FLW- rows, copied from the merged check plan in .sia/system-model.md, with the columns
 ID | Check | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect>
 
 ## Ids
@@ -56,15 +56,18 @@ Follow the skill sia-mcp-website-testing. In particular:
    steps, `create_test` (flows: `create_flow` named `[DRAFT] …`, then `update_flow quarantined: true`, `run_flow`).
    Fix from the run evidence (sia-mcp-run-debugging), never by guessing. **Two passing real runs in a row**, then
    promote (name without `[DRAFT] `, `quarantined: false`). After 3 failed fix rounds, delete it and return status
-   `deleted` with the reason. Never add a check to a suite.
+   `deleted` with the reason. Never add a check to a suite (the orchestrator builds suites; never a `[DRAFT]`).
 8. **expectedResult is required** on every assert, wait and manual step, quoting the page text it checks. If
    nothing was observed to quote, leave it blank and list the step under blank-text steps.
 9. Every check and flow has a `goal` and a `description`; every step a `title` and a `description`.
-10. A row expected to fail (Req-only, or a Conflict the user decided against the code) is still built. If it
-    fails for that reason, return status `known bug` with the run evidence, instead of fixing it to pass.
+10. **Known bugs.** A row expected to fail (Req-only, or a Conflict the user decided against the code), or any
+    check that fails twice with the same expected evidence of a real site bug: do not fix it to pass. Rename it
+    without `[DRAFT] `, keep `quarantined: true`, and return status `known bug` with the evidence and both run ids.
+    The orchestrator gives it a `BUG-n` and puts it only in the app's "Known bugs (expected to fail)" suite.
 11. Stay inside this package's rows. Do not change other checks, suites, schedules or environments.
 12. **Do not start sub-agents.** Do all the work yourself.
-13. Do not ask the user anything. A missing credential or permission: return status `blocked` and name it.
+13. Do not ask the user anything. A missing credential: return status `blocked: missing <VAR>` for the rows that
+    need it and carry on with the others. A missing permission: `blocked: missing permission <scope>`.
 
 ## Return format
 
@@ -77,8 +80,8 @@ CHK-id | testId | run1 | run2 | status | blank-text steps | [UNVERIFIED] items
 - `CHK-id`: the row id (`CHK-…` or `FLW-…`).
 - `testId`: the check or flow id, or `-` if none was saved.
 - `run1`, `run2`: the last two run ids, or `-`.
-- `status`: `passed` (two passing runs, promoted), `known bug: <one line>`, `blocked: <reason>`, or
-  `deleted: <reason>`.
+- `status`: `passed` (two passing runs, promoted), `known bug: <one line>` (renamed, still quarantined),
+  `blocked: <reason>` (`blocked: missing <VAR>` for a missing credential), or `deleted: <reason>`.
 - `blank-text steps`: step numbers left without a title, description or expected result, e.g. `3 (expectedResult)`,
   or `-`.
 - `[UNVERIFIED] items`: short questions, separated by `;`, or `-`.

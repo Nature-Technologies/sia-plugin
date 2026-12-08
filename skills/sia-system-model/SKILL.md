@@ -136,6 +136,8 @@ Check what already exists first (`list_environments`, `list_identities`, `list_s
 
 ### 6. Write Purpose to SIA, review with the user, then hand off
 
+When run by sia-full-product-qa as a per-app model agent, stop after step 5: the orchestrator's checkpoint replaces this review.
+
 First, without being asked: write each paragraph of the model's `## Purpose` section to SIA, **only where the
 description is empty**. `list_products` / `list_projects` / `get_product` show current descriptions. Then
 `update_product(productId, description)` for a product and `update_app(projectId, description)` for an app; do

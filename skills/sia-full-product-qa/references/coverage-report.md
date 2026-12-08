@@ -28,6 +28,9 @@ Sort is one of: `fix the check`, `known bug BUG-n`, `environment`.
 
 ## Bugs
 
+The one list of bugs for the whole pipeline: phases 0, 4 and 5 add `BUG-n` rows here; phase 7 copies the table
+into `.sia/coverage.md`.
+
 | ID | App | What the user sees | Check | Run |
 |---|---|---|---|---|
 | BUG-1 | <app> | Save shows "Error 500" for a name with an apostrophe | <testId> | 902 |
@@ -41,7 +44,8 @@ Short enough to read in two minutes. The full rows stay in `.sia/system-model.md
 # Test plan: <product> (awaiting your approval)
 
 Reply once with: approve (or changes), which DATA- accounts may write, your reading of each Conflict, and an alert
-channel (optional). After that the build runs without further questions.
+channel type (slack or telegram) and name (optional; never paste the webhook URL or bot token here). After that
+the build runs without further questions.
 
 ## Counts
 
@@ -74,9 +78,12 @@ Accounts you do not clear stay read-only; their write checks become `blocked: ne
 | Storefront Regression (read-only) | 70 | Nightly 01:30 |
 | Storefront Lifecycle (writes data, on demand) | 14 | On demand |
 | Storefront Known bugs (expected to fail) | 3 | On demand |
-| <Product> Flows | 4 (1 more on demand, listed only) | Nightly 02:00 |
+| <Product> Flows | 4 (1 more on demand, listed only) | Nightly 02:00, set up in the web app (flows can't be put in a suite or schedule over MCP) |
 
-Alert channel: <your answer: Slack or Telegram, or none for now>
+Suites that would be empty are not created.
+
+Alert channel: <your answer: slack or telegram, and a name, or none for now>. Its webhook URL or bot token is
+entered in the web app (or a private secret prompt, if this agent has one), never in chat.
 
 ## Work packages
 
@@ -86,7 +93,8 @@ Alert channel: <your answer: Slack or Telegram, or none for now>
 | WP-2 | Storefront · checkout | CHK-9..CHK-15 | DATA-1 | wave 1 |
 | WP-9 | Product · orders hand-offs | FLW-1..FLW-3 | DATA-1 | after WP-2, WP-6 |
 
-At most 3 packages build at a time.
+Packages that write are proposed assuming their DATA- account is cleared. If you do not clear it, the package is
+dropped and its rows become `blocked: needs a writable test account`. At most 3 packages build at a time.
 
 ## Your answers
 
@@ -95,7 +103,8 @@ At most 3 packages build at a time.
 
 ## `.sia/coverage.md` (phase 7)
 
-Every model id appears once. The pipeline is done only when no Coverage cell is empty.
+Every model id appears once, from the merged check plan in `.sia/system-model.md`. The pipeline is done only when
+no Coverage cell is empty.
 
 ````markdown
 # Coverage: <product>
@@ -121,8 +130,12 @@ Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are n
 | REQ-9 | Page loads under 2 s | – | – | n/a: not end-user testable; use a load test | – | – |
 
 Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, or `n/a: <why>`. Never empty.
+Common blocked reasons: `needs a writable test account`, `missing <VAR>`, `environment: <why>`,
+`could not pass in 3 rounds: <reason>`.
 
 ## Bugs
+
+Copied from the Bugs table of `.sia/triage.md`.
 
 | ID | App | What the user sees | Check | Run |
 |---|---|---|---|---|
@@ -138,7 +151,15 @@ Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, or `n
 | Suite (id) | Checks | Schedule (cron, timezone) | Last suite run |
 |---|---|---|---|
 
-Alert channel: <name (id), or "follow-up: none given">
+Alert channel: <name (id); or "follow-up: create <type> channel <name> in the web app"; or "none given">
+
+## Follow-ups for the web app
+
+| Item | Why not done over MCP |
+|---|---|
+| `<Product> Flows` suite with FLW-… and its nightly schedule | `create_suite` takes check ids only; `create_schedule` takes a suite or check |
+| Alert channel <type> <name> | its webhook URL or bot token must not pass through chat |
+| Variable <VAR> | missing credential; rows blocked: … |
 
 ## Text left blank
 
