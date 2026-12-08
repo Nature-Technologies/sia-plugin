@@ -39,7 +39,7 @@ not options:
 
 | When | You do, in the same call |
 |---|---|
-| Create a check or flow (`save_test`, `save_flow`, `create_flow`) | `goal` (what it proves) and `description` (what it does). Both are required |
+| Create a check or flow (`save_test`, `save_flow`, `create_flow`, `create_test`) | `goal` (what it proves) and `description` (what it does). Both are required |
 | Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, `save_value`, tab tools, `switch_session`) | `title` (required) and a `description`. For asserts, waits and manual steps also `expectedResult` (max 2000 characters), quoting the page text the step checks |
 | Edit an existing check or flow for any reason (fix, heal, add a step) | Fill its empty goal, description and step text in the same `update_test` / `update_flow`: still one version |
 | Start work in an app or product | `find_missing_text`; fill the gaps in what the task touches, plus up to 10 other items, and report the rest (`references/describe-existing.md`) |
@@ -98,8 +98,9 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
   list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in
   the checks and flows you open with `get_test` / `get_flow` for the task.
 - **Triage first.** When `list_runs` or the project health shows failing or flaky checks, sort each one before
-  adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site (record it, keep the check
-  quarantined), or environment (URL, secret, login). Report the sort.
+  adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site (write it in `.sia/triage.md`
+  with the evidence, the run id, and move the check into the app's "Known bugs (expected to fail)" suite), or
+  environment (URL, secret, login). Report the sort.
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
 - Throwaway or exploratory work goes in a sandbox project, not the team's real one.
 
@@ -145,20 +146,24 @@ wait the `Retry-After` time and try again.
 
 ### Build from steps (drafts)
 
-For variants on pages you have already seen, skip the live recording and send the steps in one call. Use a
+For variants on pages you have already seen, send the steps in one call instead of recording each action. Use a
 recording for multi-page discovery; use `create_test` for variants.
 
-1. Explore the page with `observe` (inside a recording, or on a recording you already have). Read the roles and names.
+1. Explore with `observe`, which needs an open recording: open one (`start_recording`, read-only browsing) to
+   observe the pages, then finish it without saving (or reuse one you already have). Read the roles and names.
+   The steps you write go to `create_test`, not into that recording.
 2. Write the steps from the snapshot, each with `title`, `description` and, for asserts, waits and manual steps, an
    `expectedResult` quoting the page text.
-3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, retryCount?)`. It runs a
+3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, device?, retryCount?)`. It runs a
    selector preflight; if every step resolves it saves the check as `[DRAFT] <name>`, quarantined, and triggers one run.
 4. A preflight failure (`saved: false`, steps `not_found`, `ambiguous` or `action_failed`) saves nothing: fix the
    steps from the preflight and call again. Skipped steps do not block.
-5. Wait for the run (`list_runs`, then `get_run`). The preflight checks selectors only. It skips waits, URL / title /
+5. Wait on the returned `runId` with `get_run(runId)` (`list_runs` for several). If `runId` is null (`runError` is
+   set), call `trigger_run(environmentId, testId)` yourself; if that is refused for lack of `runs:trigger`, report it
+   and leave the draft. The preflight checks selectors only. It skips waits, URL / title /
    hidden asserts, and steps after an unresolved `{{VAR}}` or a session switch. The runs are the real proof.
 6. Fix from the run evidence (`sia-mcp-run-debugging`) with `update_test`.
-7. After two passes in a row, promote it: `update_test` with the name without `[DRAFT] ` and `quarantined: false`.
+7. Start the second run with `trigger_run(environmentId, testId)`. After two passes in a row, promote it: `update_test` with the name without `[DRAFT] ` and `quarantined: false`.
 8. After 3 failed rounds, `delete_test` it and report why.
 
 Never add a `[DRAFT]` check to a suite.
@@ -185,7 +190,7 @@ A check is done when:
 - [ ] **Always:** it has a `goal` and a `description`, and every step has a `title` and a `description`,
       written as you went (see "Write the words, by default"). Steps you could not describe honestly are blank
       and listed in your report. Every assert, wait and manual step has an `expectedResult` quoting the page text
-      it checks (a save warns "Step N (index N-1) has no expected result" for `assert*`, `waitForURL`,
+      it checks, unless nothing was observed to quote: then it stays blank and is listed in the report (a save warns "Step N (index N-1) has no expected result" for `assert*`, `waitForURL`,
       `waitForSelector` and `manual` steps).
 - [ ] Steps the browser cannot do or judge (captcha, phone code, real payment, a visual judgement) are
       `manual` steps with a title, description and expected result, which makes the check HYBRID or MANUAL

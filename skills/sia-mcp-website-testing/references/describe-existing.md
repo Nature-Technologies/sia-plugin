@@ -37,8 +37,17 @@ Steps recorded before `expectedResult` existed have none. `find_missing_text` an
 (index N-1) has no expected result") for `assert*`, `waitForURL`, `waitForSelector` and `manual` steps. Fill them
 in the same single `update_test` / `update_flow` as the rest of the pass:
 
-- A step with an `expected` value: set `expectedResult` from it, e.g. `Shows the text "<expected>"`.
-- A `waitForURL` step: `The page URL matches <expected>`.
+- Set `expectedResult` from the step's `expected` value, by kind:
+
+  | Step | Wording |
+  |---|---|
+  | `assertText` / `assertValue` | `Shows the text "<expected>"` |
+  | `assertURL` / `waitForURL` | `The page URL matches <expected>` |
+  | `assertTitle` | `The page title is "<expected>"` |
+  | `assertCount` | `<expected> matching items are shown` |
+  | `assertVisible` / `assertHidden` / `assertEnabled` / `assertChecked`, no `expected` | Describe from the selector's visible name only if the step's title or description already names it; otherwise leave blank and list it |
+
+  With `not: true`, invert the wording (`Does not show the text "<expected>"`, `The page URL does not match <expected>`).
 - A step with nothing observed (no `expected`, nothing you read on the page): leave it blank and list it in the
   report (check id + step number). Never guess the text.
 - Use `describe` ops only (`{ "op": "describe", "index": 4, "expectedResult": "Shows the text \"Order saved\"" }`),
