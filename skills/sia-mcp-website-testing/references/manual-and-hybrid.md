@@ -30,7 +30,7 @@ Every step may carry plain-language fields. They are for people: the worker igno
 
 | Field | Max | Use |
 |---|---|---|
-| `title` | 200 | Short name of the step. **Required on a manual step** |
+| `title` | 200 | Short name of the step: verb + thing ("Pay with the test card"). **Required on every step you write**, manual or not |
 | `description` | 2000 | What the person does or checks |
 | `expectedResult` | 2000 | What they should see when the step passes |
 
@@ -45,15 +45,17 @@ A `manual` step has no `selector`, `value`, `expected`, `frame` or `options` (sa
 | `allowAttachments` | The person may attach files (screenshots, documents) as evidence |
 | `notifyUserIds` | Only these users (and platform admins) may do the step; must be project members |
 
-The check itself has a `goal` (≤ 2000): what it proves, in one or two plain sentences. Set it with
-`save_test goal` or `update_test goal`.
+The check itself has a `goal` (≤ 2000): what it proves, and a `description` (≤ 2000): what it does. Both are
+required by `save_test` and written by you every time; `update_test` takes both, and fills them when empty.
+Manual steps follow the same rules as every other step (title, description, no invented text), plus
+`expectedResult`.
 
 ## How to build one
 
 There is no tool that creates a check without a recording. Record first, then edit:
 
 1. `start_recording(projectId, url, environmentId)` and do the automated part as usual (`observe` first).
-2. `validate_test`, then `save_test(name, goal, environmentId)`.
+2. `validate_test`, then `save_test(name, goal, description, environmentId)`.
 3. `get_test(testId)` to read the step indices.
 4. `update_test(testId, ops=[...])` to insert manual steps and add `title` / `description` /
    `expectedResult` to steps. Each op's index refers to the list after the previous op.
@@ -94,6 +96,8 @@ Descriptions are read by testers who trust them. Everything you write must come 
   `(source: observed on /dealers/new)`.
 - **Unknown? Say so.** If you could not see or read it, write `[UNVERIFIED]` in the `description` and list it
   in your report as a question. Never fill the gap with a likely answer.
+- **Cannot say what a step is for?** Leave its title or description blank and list it in your report; do not
+  guess. The save returns `warnings` for such steps: that is expected, report them.
 - **Cannot automate it reliably?** Make it a manual step with the observed facts, not an automated step with a
   guessed selector.
 - Before saving, `validate_test` must show every automated step `ok` (manual steps are skipped by validation).

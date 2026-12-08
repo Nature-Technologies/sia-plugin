@@ -49,7 +49,7 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | Scopes | Tools |
    | --- | --- |
    | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
-   | `checks:read` | `list_tests`, `get_test`, suites, fixtures, identities (read) |
+   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read) |
    | `checks:edit` | recording, saving checks, suites, identities, tab tools, `save_value`, `accept_healed_selector` |
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
@@ -59,6 +59,8 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | `environments:read` / `environments:edit` | read / create and change environments (project and product) |
    | `schedules:edit` | `create_schedule` |
    | `alerts:edit` | `create_channel` |
+   | `project:manage` | `create_app`, `update_app` (admin only; not in the SIA plugin preset) |
+   | `products:manage` | `create_product`, `update_product` (admin only; not in the SIA plugin preset) |
 
    Flow tools appear only when products are turned on. The token is also limited to its user's own roles, so the
    user needs these scopes too (`environments:edit` and `alerts:edit` are in the Admin role). The installer tells you

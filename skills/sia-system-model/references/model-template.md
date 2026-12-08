@@ -18,6 +18,15 @@ Inputs: <repo@commit>, <requirement docs>, <site URL / SIA environment name>
 
 Shallow areas (not modelled in depth): <list, or "none">.
 
+## Purpose
+
+One short paragraph per product and per app: what it is for and who uses it, in plain words, from what you read
+or saw (never guessed). SIA stores these as the product/app description, written to SIA only where it is empty.
+
+**Product: Shop.** Online store where customers browse products and pay by card, and staff process orders.
+- **App: Storefront** (`https://shop.example.com`). Customers browse, add to cart and check out.
+- **App: Back office** (`https://admin.example.com`). Staff review orders and issue refunds.
+
 ## Roles
 
 | ID | Role | How a user becomes it | Sees / can't see | Source | Status |

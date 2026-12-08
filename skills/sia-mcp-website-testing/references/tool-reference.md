@@ -8,16 +8,22 @@ the tool's schema, trust the schema.
 
 | Tool | Parameters | Returns |
 |---|---|---|
-| `list_projects` | – | projects you can access |
+| `list_projects` | – | projects you can access, with their `description` |
 | `list_environments` | `projectId` | environments with variable **keys** (values never returned) |
 | `get_environment` | `environmentId, projectId?` | one environment, keys only. `projectId` is needed to read a product environment shared with that project |
-| `list_tests` | `projectId?` | `{id, name, url, mode}` per check; `mode` is AUTOMATED, MANUAL or HYBRID |
+| `list_tests` | `projectId?` | `{id, name, url, mode, goal, description, missingText}` per check; `mode` is AUTOMATED, MANUAL or HYBRID; `missingText` counts the empty goal/description/step text |
+| `find_missing_text` | `projectId` or `productId` (exactly one) | Read-only. Per scope: the app/product (description) and every check/flow that lacks a goal, description or step title/description, with 0-based step indices. Run it when you start work; see `describe-existing.md` |
 | `get_test` | `testId` | full check: goal, mode, steps (with indices and people fields), identity, retries, quarantine, data cases (secrets masked) |
 | `list_suites` | `projectId` | suites with their check ids |
 | `list_identities` | `projectId` | saved logins (session state never returned) |
 | `list_fixtures` | `projectId` | uploadable files, for `upload` steps |
 
 ## Recording (one live browser session per MCP connection)
+
+The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`, `switch_to_new_tab`,
+`switch_to_tab`, `close_tab`, `save_value`, and `switch_session` in a flow) also take `title`
+(**required**, plain words: "Click Sign in") and `description` (write one). A call without a title is refused.
+`start_recording`, `observe`, `finish_recording`, `validate_test` and `save_test` take no step title.
 
 | Tool | Parameters | Notes |
 |---|---|---|
@@ -36,7 +42,7 @@ the tool's schema, trust the schema.
 | `switch_to_tab` | `index` | 0-based tab, in the order tabs opened (`observe` shows "tab N of M"). Use after a page closed its own tab |
 | `close_tab` | – | Closes the active tab and returns to the previous one |
 | `save_value` | `name, source=text\|value\|attribute\|url, selector?, attribute?, frame?, timeout?` | Reads text, an input value, an attribute or the URL into `{{name}}` for later steps. The value is treated as a secret and never returned. `selector` is not used with `url`; `attribute` only with `attribute`. `RUN_ID` and `RESUME_URL` are reserved names |
-| `save_test` | `name, goal?, environmentId?, device?` | Finishes an active recording automatically and creates the check. `goal`: what it proves, in plain words |
+| `save_test` | `name, goal, description, environmentId?, device?` | Finishes an active recording automatically and creates the check. `goal` (what it proves) and `description` (what it does) are required. The result lists `warnings` for steps without a title or description |
 
 Every recording action returns the new page view: read it before the next action.
 
@@ -44,7 +50,7 @@ Every recording action returns the new page view: read it before the next action
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `update_test` | `testId, ops?, goal?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops`: `insert{index,step}`, `replace{index,step}`, `delete{index}`, `move{from,to}`, applied in order. `identityId`/`environmentId`/`goal` `null` clears. `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`). `allowPreempt` (default `true`) lets a run pause between steps so a person can use the browser node for a manual session; resume restores cookies, storage and the URL but not unsaved page state. Set `false` for checks with fragile page state. Flows are never paused |
+| `update_test` | `testId, ops?, changeNote?, goal?, description?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops` (every `index` is 0-based, as in `get_test`; warnings say "Step N (index N-1)"): `insert{index,step}`, `replace{index,step}` (both need a step `title`), `describe{index, title?, description?, expectedResult?, overwrite?}` (text only; refuses non-empty text without `overwrite: true`), `delete{index}`, `move{from,to}`, applied in order. `changeNote` is the version's note (e.g. "Added titles and descriptions"). The result carries `warnings` for steps still lacking text, and for an empty goal or description. `identityId`/`environmentId`/`goal`/`description` `null` clears (never clear text you did not write). `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`). `allowPreempt` (default `true`) lets a run pause between steps so a person can use the browser node for a manual session; resume restores cookies, storage and the URL but not unsaved page state. Set `false` for checks with fragile page state. Flows are never paused |
 | `delete_test` | `testId` | |
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |
 | `delete_test_data_case` | `testId, name` | |
@@ -75,12 +81,14 @@ Every recording action returns the new page view: read it before the next action
 `trigger_run` is refused for a MANUAL check, and for a HYBRID check when the server's `MANUAL_STEPS_ENABLED` is
 off or step 1 is manual; a person runs those in the web app.
 
-## Products and flows
+## Products, apps and flows
 
-`list_organizations`, `list_products`, `get_product`, `list_product_environments`, `create_product_environment`,
-`list_product_identities`, `create_product_identity`, `list_flows`, `get_flow`, `start_flow_recording`,
-`switch_session`, `save_flow`, `create_flow`, `update_flow`, `delete_flow`, `run_flow`, `trigger_product_run`:
-parameters and rules in `flows-and-products.md`.
+`list_organizations`, `list_products`, `get_product`, `create_product`, `update_product`, `create_app`,
+`update_app`, `list_product_environments`, `create_product_environment`, `list_product_identities`,
+`create_product_identity`, `list_flows`, `get_flow`, `start_flow_recording`, `switch_session`, `save_flow`
+(`name, goal, description`), `create_flow`, `update_flow`, `delete_flow`, `run_flow`, `trigger_product_run`:
+parameters and rules in `flows-and-products.md`. `create_app`, `update_app`, `create_product` and `update_product`
+need `project:manage` / `products:manage`, which the SIA plugin preset does not carry.
 
 ## Project setup
 
