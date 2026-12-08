@@ -1,0 +1,151 @@
+# `.sia/triage.md`, `.sia/plan.md` and `.sia/coverage.md`
+
+The three files the orchestrator writes, in the user's project under `.sia/`. Names only, never secret values.
+Ids (`CHK-`, `FLW-`, `HOF-`, `DATA-`, `BUG-`, `WP-`) stay stable across reruns: never renumber.
+
+## `.sia/triage.md` (phase 0)
+
+````markdown
+# Triage: <product>
+
+Date: <YYYY-MM-DD> · Runs read: last 30 days · Stale suites rerun: <suite names + run ids, or "none">
+
+## What exists
+
+| App (project) | Checks | Flows | Suites | Schedules | Pass rate (30 days) | Missing text (find_missing_text) |
+|---|---|---|---|---|---|---|
+| <app> | 42 | 3 | 2 | 1 | 81% | 12 checks, 37 steps |
+
+## Failing or flaky checks
+
+| Check (id) | Last runs | Sort | Evidence | Action |
+|---|---|---|---|---|
+| <name> (<testId>) | 901 failed, 877 passed | fix the check | step 4 selector not found (run 901) | debug in phase 5 |
+| <name> (<testId>) | 902 failed, 880 failed | known bug BUG-1 | "Error 500" on Save (run 902, screenshot) | moved to Known bugs suite |
+| <name> (<testId>) | 903 failed | environment | BASE_URL points at a removed host | variable named for the user |
+
+Sort is one of: `fix the check`, `known bug BUG-n`, `environment`.
+
+## Bugs
+
+| ID | App | What the user sees | Check | Run |
+|---|---|---|---|---|
+| BUG-1 | <app> | Save shows "Error 500" for a name with an apostrophe | <testId> | 902 |
+````
+
+## `.sia/plan.md` (phase 3, the checkpoint page)
+
+Short enough to read in two minutes. The full rows stay in `.sia/system-model.md`; this page summarises them.
+
+````markdown
+# Test plan: <product> (awaiting your approval)
+
+Reply once with: approve (or changes), which DATA- accounts may write, your reading of each Conflict, and an alert
+channel (optional). After that the build runs without further questions.
+
+## Counts
+
+| App | ROLE | SCR | CAP | ST | RULE | EXT | HOF | CHK | FLW | Already covered (phase 0) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| <app> | 4 | 18 | 31 | 9 | 14 | 2 | – | 96 | – | 12 |
+| Product | – | – | – | – | – | – | 5 | – | 5 | 0 |
+
+## Conflicts and Req-only gaps
+
+| ID | Kind | Requirement says | Code / site does | Check will expect |
+|---|---|---|---|---|
+| ST-order-cancel-paid | Conflict | paid orders can't be cancelled | Cancel shown on paid orders | your answer |
+| REQ-12 | Req-only | export to CSV | no export found | fail (documents the gap) |
+
+## Test data (DATA-)
+
+| ID | Variable or identity name | App | Role | May write? | What writing creates or changes | Checks that need write |
+|---|---|---|---|---|---|---|
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | **your answer** (proposed: yes) | orders, cart | 14 |
+| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | **your answer** (proposed: no) | refunds, order status | 6 |
+
+Accounts you do not clear stay read-only; their write checks become `blocked: needs a writable test account`.
+
+## Suites and schedule
+
+| Suite | Checks | Schedule (timezone) |
+|---|---|---|
+| Storefront Smoke (P1) | 22 | Nightly 01:00 |
+| Storefront Regression (read-only) | 70 | Nightly 01:30 |
+| Storefront Lifecycle (writes data, on demand) | 14 | On demand |
+| Storefront Known bugs (expected to fail) | 3 | On demand |
+| <Product> Flows | 4 (1 more on demand, listed only) | Nightly 02:00 |
+
+Alert channel: <your answer: Slack or Telegram, or none for now>
+
+## Work packages
+
+| WP | App · area or hand-off group | Rows | Writes with | Order |
+|---|---|---|---|---|
+| WP-1 | Storefront · catalogue | CHK-1..CHK-8 | none | wave 1 |
+| WP-2 | Storefront · checkout | CHK-9..CHK-15 | DATA-1 | wave 1 |
+| WP-9 | Product · orders hand-offs | FLW-1..FLW-3 | DATA-1 | after WP-2, WP-6 |
+
+At most 3 packages build at a time.
+
+## Your answers
+
+<filled in by the orchestrator after the reply: date, approval, DATA- decisions, Conflict decisions, channel>
+````
+
+## `.sia/coverage.md` (phase 7)
+
+Every model id appears once. The pipeline is done only when no Coverage cell is empty.
+
+````markdown
+# Coverage: <product>
+
+Date: <YYYY-MM-DD> · Plan approved: <date> · Model: .sia/system-model.md
+
+## Summary
+
+- Model items: <n> (n/a: <n>) · Checks: <n> · Flows: <n> · Suites: <n> · Schedules: <n>
+- Coverage: <covered> / <all non-n/a items> = <x>%
+- Bugs found: <n> · Blocked: <n> · Questions: <n>
+
+Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are not covered.
+
+## Items
+
+| Model id | Element | App | Covered by (CHK/FLW) | Coverage | Last run | Status |
+|---|---|---|---|---|---|---|
+| CAP-order-cancel | Customer cancels a pending order | Storefront | CHK-1 | 4f1c…e2 | 884 | passed |
+| ST-order-cancel-paid | Paid order has no Cancel | Storefront | CHK-2 | known bug: BUG-2 | 886 | failed (expected) |
+| HOF-1 | Order placed shows in Back office | Product | FLW-1 | 0c2d…5b | 893 | passed |
+| CAP-order-refund | Admin refunds a paid order | Back office | CHK-5 | blocked: needs a writable test account | – | – |
+| REQ-9 | Page loads under 2 s | – | – | n/a: not end-user testable; use a load test | – | – |
+
+Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, or `n/a: <why>`. Never empty.
+
+## Bugs
+
+| ID | App | What the user sees | Check | Run |
+|---|---|---|---|---|
+
+## Blocked
+
+| Model id | Reason | What unblocks it |
+|---|---|---|
+| CAP-order-refund | needs a writable test account | clear DATA-2 for writing |
+
+## Suites, schedules and alerts
+
+| Suite (id) | Checks | Schedule (cron, timezone) | Last suite run |
+|---|---|---|---|
+
+Alert channel: <name (id), or "follow-up: none given">
+
+## Text left blank
+
+| Check (id) | Step | Missing |
+|---|---|---|
+
+## Questions ([UNVERIFIED])
+
+1. <question, with the check or model id it blocks>
+````

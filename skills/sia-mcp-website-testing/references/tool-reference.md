@@ -51,6 +51,8 @@ recording-scoped tool (`observe`, `navigate`, `click`, `type`, `select`, `upload
 `finish_recording`, `save_value`, `switch_to_new_tab`, `switch_to_tab`, `close_tab`, `switch_session`,
 `validate_test`, `save_test`, `save_flow`) takes an optional `recordingId`. Without it: one open recording is used;
 several give "Several recordings are open; pass recordingId"; an unknown id gives "No open recording with id <id>".
+`start_recording` and `start_flow_recording` also take an optional `parallel: true`, which keeps other open
+recordings running. Without it, a new start stops any recording not started with `parallel: true`.
 The backend allows 5 recording sessions at once across all users; on 429 "Too many active recording sessions" wait
 `Retry-After` and retry.
 

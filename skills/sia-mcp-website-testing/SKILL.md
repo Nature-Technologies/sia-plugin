@@ -141,6 +141,8 @@ recording at the same time, pass that `recordingId` on **every** recording call 
 `type`, `select`, `upload`, `assert`, `wait`, `finish_recording`, `save_value`, the tab tools, `switch_session`,
 `validate_test`, `save_test`, `save_flow`). Without it: one open recording is used; several give the error
 "Several recordings are open; pass recordingId"; an unknown id gives "No open recording with id <id>".
+Also start with `parallel: true`: without it, a new start stops any open recording that was not started with
+`parallel: true` (the old single-recording behaviour). Sub-agents always pass `parallel: true`.
 The backend allows 5 recording sessions at once across all users. On a 429 "Too many active recording sessions",
 wait the `Retry-After` time and try again.
 
