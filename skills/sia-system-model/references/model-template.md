@@ -120,7 +120,8 @@ with a no-write account gets `blocked: needs a writable test account` in Coverag
 
 | ID | Variable or identity name | App | Role it plays | May write (yes/no) | What writing may create or change | Cleanup |
 |---|---|---|---|---|---|---|
-| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | no | orders, cart | delete in the same check |
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | yes | orders, cart | delete in the same check |
+| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | no | refunds, order status | none: read-only until cleared |
 
 ## Requirements
 
@@ -150,8 +151,9 @@ Needs from SIA:
 | CHK-1 | Customer cancels a pending order | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
 | CHK-2 | Paid order has no Cancel | ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
 | CHK-3 | Outsider can't open another tenant's order | matrix outsider | outsider | — | direct URL | P1 | pass | | |
-| CHK-4 | Quantity above 10 refused | RULE-qty-max | customer | cases: 10, 11 | data cases | P2 | pass | blocked: needs a writable test account | |
+| CHK-4 | Quantity above 10 refused | RULE-qty-max | customer | cases: 10, 11 | data cases | P2 | pass | | |
 | FLW-1 | Order placed in Storefront shows in Back office | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
+| CHK-5 | Admin refunds a paid order | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
 
 Coverage is a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`, `n/a: <why not end-user testable>`.
 An empty cell means not done.

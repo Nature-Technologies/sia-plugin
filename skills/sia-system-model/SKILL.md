@@ -111,7 +111,7 @@ Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, th
 |---|---|
 | `CAP-` | Happy path: do it, assert the outcome the user sees. |
 | Matrix cell *denied* | Denied role: control absent **and** direct URL refused (catches UI-only gating). |
-| `ST-` transition | Reach the source state, trigger, assert the new state is shown; one for a forbidden transition. |
+| `ST-` transition | Reach the source state, trigger, assert the new state is shown. Plus one forbidden-transition check per stateful entity. |
 | `RULE-` | One violating input per rule, assert the message; boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
@@ -120,14 +120,14 @@ Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, th
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
 | Form | Required-field check + cancel-without-saving check. |
 | `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other. |
-| Each stateful entity | One forbidden transition check. |
 | `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
 
 A check that writes data with an account whose `DATA-` row says no write is not run: its Coverage is
 `blocked: needs a writable test account`.
 
 Every plan row has a **Coverage** cell: a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`,
-`n/a: <why not end-user testable>`. An empty cell means not done, so completeness is checkable.
+`n/a: <why not end-user testable>`. An empty cell means not done, so completeness is checkable. Cells are empty at plan time; fill one when a
+test or flow is saved, or when the row is ruled blocked, known bug or n/a.
 
 Prioritise: P1 = core journeys and permission denials, P2 = rules and states, P3 = edge cases.
 Also list what the plan needs from SIA: environment variable **names**, one identity per role, data cases,
