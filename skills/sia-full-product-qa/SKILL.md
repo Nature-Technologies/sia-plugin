@@ -64,9 +64,9 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Output: `.sia/triage.md`.
 1. **Model.**
    - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time.
-   - Then a product pass that lists hand-offs (`HOF-`, see 2.2) and writes the test-data plan (`DATA-`, see 2.2).
+   - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8–9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8–9).
 2. **Plan.**
-   - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in 2.3.
+   - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in sia-system-model step 5.
    - Plan like a QA engineer: every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` gets at least one
      **positive** and one **negative** row (Kind column), or a negative row with Coverage `n/a: <why>`.
    - Assign each item to a work package. A package is one app area, or one hand-off group, of at most about 8
@@ -93,7 +93,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
      (format: the pipe line above).
    - With no sub-agent tool, the packages run one after another in the same way.
 5. **Run.**
-   - Each build agent already took its drafts to two passing runs (1.4).
+   - Each build agent already took its drafts to two passing runs ("Build from steps (drafts)" in sia-mcp-website-testing).
    - This phase reruns the full suites once, as a whole, to catch interference between checks (shared data,
      ordering). The "Known bugs" suite and checks already marked `known bug:` are not rerun.
    - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure.
@@ -115,9 +115,6 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Write `.sia/coverage.md`: every model id with its check or flow id, or a reason, plus pass status.
    - The pipeline is **done** only when no row is empty.
    - The final message is short: counts, coverage %, bugs found, blocked items, and questions.
-
-(Section numbers in the list refer to the F60 design: 1.4 is the draft cycle in "Build from steps (drafts)" of
-sia-mcp-website-testing; 2.2 is the `HOF-` / `DATA-` sections and 2.3 the derivation table of sia-system-model.)
 
 ## How to run each phase
 

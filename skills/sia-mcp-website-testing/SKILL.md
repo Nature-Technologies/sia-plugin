@@ -97,7 +97,10 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
   title. Gaps are yours to fill (`references/describe-existing.md`). If `find_missing_text` is not in your tool
   list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in
   the checks and flows you open with `get_test` / `get_flow` for the task.
-- **Triage first.** When `list_runs` or the project health shows failing or flaky checks, sort each one before
+- **Triage first.** When `list_runs` or the project health shows failing or flaky checks: for a single check or
+  a small task, report only. List the failing or flaky checks in the report and ask before quarantining,
+  renaming or moving any. The full sort-and-act triage below (quarantine, Known bugs suite, `.sia/triage.md`)
+  is done only by `sia-full-product-qa` phase 0 or when the user asks for triage. For that triage, sort each one before
   adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site, or environment (URL, secret,
   login). Report the sort. A known bug: write it in `.sia/triage.md` with the evidence and the run id; rename its
   check without `[DRAFT] ` if needed, keep or set `quarantined: true` (`update_test`), and put it only in the
@@ -185,8 +188,8 @@ Never add a `[DRAFT]` check to a suite.
 Flows follow the same cycle with the existing tools:
 1. `create_flow` with the name `[DRAFT] ...`.
 2. `update_flow` with `quarantined: true`.
-3. `run_flow` twice.
-4. Promote with `update_flow` (name without `[DRAFT] `, `quarantined: false`).
+3. `run_flow` and follow it with `get_run`; fix from the run evidence (`update_flow`) until it passes twice in a row. After 3 failed rounds, `delete_flow` it and report why.
+4. After two passes in a row, promote with `update_flow` (name without `[DRAFT] `, `quarantined: false`).
 
 ### 4. Save, read back, harden
 

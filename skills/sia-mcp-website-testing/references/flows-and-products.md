@@ -99,7 +99,7 @@ save_flow(name, goal, description)         # finishes the recording and creates 
 | Tool | Parameters | Notes |
 |---|---|---|
 | `create_flow` | `productId, name, goal, description, mode? (AUTOMATED\|MANUAL), environmentId?, steps?` | `goal` and `description` required; every step needs a `title`. Create from steps you already have (e.g. copied from `get_flow`). Prefer recording, so selectors come from real pages |
-| `update_flow` | `flowId, ops?, changeNote?, name?, goal?, description?, mode?, environmentId?` | Same `ops` as `update_test`, including `describe` (indices from `get_flow`, applied in order; `insert`/`replace` need a `title`). `goal`/`description`/`environmentId` `null` clears; never clear text you did not write. Editing a flow: fill its empty goal, description and step text in the same call (one version). A concurrent save in the web app is retried once |
+| `update_flow` | `flowId, ops?, changeNote?, name?, goal?, description?, mode?, environmentId?, quarantined?, retryCount?, retryBackoffMs?` | Same `ops` as `update_test`, including `describe` (indices from `get_flow`, applied in order; `insert`/`replace` need a `title`). `goal`/`description`/`environmentId` `null` clears; never clear text you did not write. Editing a flow: fill its empty goal, description and step text in the same call (one version). `quarantined: true` runs but never fails suites, CI or alerts. `retryCount` (0-3) reruns the whole flow after a failure; `retryBackoffMs` waits between retries. A concurrent save in the web app is retried once |
 | `delete_flow` | `flowId` | |
 
 ## Run

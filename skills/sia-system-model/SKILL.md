@@ -77,7 +77,7 @@ Follow `references/extraction-guide.md`. Collect, in this order (each step narro
 7. **External touchpoints** (`EXT-`): email, SMS/OTP, payment, OAuth, webhooks, scheduled jobs, time-based
    expiry. These decide which SIA features a check needs.
 8. **Hand-offs** (`HOF-`): where one app's action shows up in another app, for another role or in another
-   product. Each row: from app · role · action, to app · role · observable outcome. Each becomes one flow.
+   product. Each row: from app · role · action, to app · role · observable outcome. Each gets at least one positive and one negative flow (or a negative with `n/a: <why>`).
 9. **Test data** (`DATA-`): which accounts and variables the checks use and which may be written with. Names
    only, never values. The default is **no write** until the user clears it at the checkpoint.
 

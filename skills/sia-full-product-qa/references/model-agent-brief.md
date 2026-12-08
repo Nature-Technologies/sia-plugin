@@ -62,7 +62,7 @@ The orchestrator, or one sub-agent with this section as its brief, merges the pe
 - If `.sia/system-model.md` already exists, extend it: match each element to one already there and keep its id
   and Coverage; add only new elements; never renumber.
 - Copy each app's sections in, under the app's name. The ids already carry the app slug.
-- Write the `HOF-` hand-offs (from the candidate hand-offs and the code), one `FLW-` row each, and the merged
+- Write the `HOF-` hand-offs (from the candidate hand-offs and the code), at least one positive and one negative `FLW-` row each (or a negative with `n/a: <why>`), and the merged
   `DATA-` test-data plan.
 - The merged check plan, with its Coverage cells, lives in `.sia/system-model.md`. Work-package briefs and
   `.sia/coverage.md` read it from there.

@@ -81,7 +81,7 @@ A hand-off is where one app's action shows up in another app. Look for:
 - Emails or notifications sent to another role.
 - Status changes that another app shows.
 
-Record each as `HOF-`: from app · role · action, to app · role · observable outcome. Each gets one flow.
+Record each as `HOF-`: from app · role · action, to app · role · observable outcome. Each gets at least one positive and one negative flow (or a negative with `n/a: <why>`).
 
 ### Test data
 
