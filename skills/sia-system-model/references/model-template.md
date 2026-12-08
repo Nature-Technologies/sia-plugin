@@ -104,6 +104,24 @@ stateDiagram-v2
 | EXT-email-verify | verification email with link | sign-up | waitForSignal "verify" + resume_run with the link | req:stories.md#US-3 | Confirmed |
 | EXT-cart-expiry | cart empties after 30 min | time | durableWait "31m" | code:src/jobs/cart.ts:5 | Code-only |
 
+## Hand-offs
+
+Where an action in one app shows up in another app, for another role or in another product. Each row gets one
+flow in the check plan.
+
+| ID | From app · role · action | To app · role · observable outcome | Source | Status | Flow |
+|---|---|---|---|---|---|
+| HOF-1 | Storefront · customer · places an order | Back office · staff · order shows in Orders with status Pending | code:src/api/orders.ts:60 | Confirmed | FLW-1 |
+
+## Test data plan
+
+Names only, never values. **May write** is `no` until the user clears it at the checkpoint. A check that writes
+with a no-write account gets `blocked: needs a writable test account` in Coverage.
+
+| ID | Variable or identity name | App | Role it plays | May write (yes/no) | What writing may create or change | Cleanup |
+|---|---|---|---|---|---|---|
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | no | orders, cart | delete in the same check |
+
 ## Requirements
 
 | ID | Requirement (as written, short) | Acceptance (observable) | Covered by | Status |
@@ -127,12 +145,16 @@ Needs from SIA:
 - Suites: smoke (P1), regression (all)
 - Not checkable here: <e.g. two users editing at once; native mobile app>
 
-| ID | Check | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | SIA test id |
-|---|---|---|---|---|---|---|---|---|
-| CHK-1 | Customer cancels a pending order | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | |
-| CHK-2 | Paid order has no Cancel | ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | |
-| CHK-3 | Outsider can't open another tenant's order | matrix outsider | outsider | — | direct URL | P1 | pass | |
-| CHK-4 | Quantity above 10 refused | RULE-qty-max | customer | cases: 10, 11 | data cases | P2 | pass | |
+| ID | Check | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | Coverage | SIA test id |
+|---|---|---|---|---|---|---|---|---|---|
+| CHK-1 | Customer cancels a pending order | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
+| CHK-2 | Paid order has no Cancel | ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
+| CHK-3 | Outsider can't open another tenant's order | matrix outsider | outsider | — | direct URL | P1 | pass | | |
+| CHK-4 | Quantity above 10 refused | RULE-qty-max | customer | cases: 10, 11 | data cases | P2 | pass | blocked: needs a writable test account | |
+| FLW-1 | Order placed in Storefront shows in Back office | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
+
+Coverage is a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`, `n/a: <why not end-user testable>`.
+An empty cell means not done.
 
 ## Changes
 

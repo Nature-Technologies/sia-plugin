@@ -30,7 +30,7 @@ References:
   - **Code-only**: built, not required. Ask whether it is intended; it still gets a check if users can reach it.
   - **Conflict**: requirement and code disagree. Name both versions; the user decides which is right.
   - **Assumed**: inferred, no source. Keep these few and list them as questions.
-- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `REQ-`, `CHK-`) so checks, runs and
+- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `HOF-`, `DATA-`, `REQ-`, `CHK-`, `FLW-`) so checks, runs and
   later model revisions refer to the same thing.
 - **Names, never values.** Record that a credential or URL is needed as a variable name (`ADMIN_PASSWORD`,
   `BASE_URL`). Never copy secrets, tokens or personal data from `.env`, config, seeds or fixtures.
@@ -76,6 +76,10 @@ Follow `references/extraction-guide.md`. Collect, in this order (each step narro
    behaviour a user sees when it is broken.
 7. **External touchpoints** (`EXT-`): email, SMS/OTP, payment, OAuth, webhooks, scheduled jobs, time-based
    expiry. These decide which SIA features a check needs.
+8. **Hand-offs** (`HOF-`): where one app's action shows up in another app, for another role or in another
+   product. Each row: from app · role · action, to app · role · observable outcome. Each becomes one flow.
+9. **Test data** (`DATA-`): which accounts and variables the checks use and which may be written with. Names
+   only, never values. The default is **no write** until the user clears it at the checkpoint.
 
 Then write the model's `## Purpose` section: one paragraph per product and per app (what it is for, who uses it),
 from roles and capabilities. Mark anything you could not confirm `[UNVERIFIED]`.
@@ -112,7 +116,18 @@ Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, th
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
+| `SCR-` | Load + key content check (a heading or value the user sees). |
+| List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
+| Form | Required-field check + cancel-without-saving check. |
+| `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other. |
+| Each stateful entity | One forbidden transition check. |
 | `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
+
+A check that writes data with an account whose `DATA-` row says no write is not run: its Coverage is
+`blocked: needs a writable test account`.
+
+Every plan row has a **Coverage** cell: a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`,
+`n/a: <why not end-user testable>`. An empty cell means not done, so completeness is checkable.
 
 Prioritise: P1 = core journeys and permission denials, P2 = rules and states, P3 = edge cases.
 Also list what the plan needs from SIA: environment variable **names**, one identity per role, data cases,
@@ -132,7 +147,8 @@ admin to add it" error: tell the user once what to add, keep the Purpose in the 
 
 
 Then show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions
-(Assumed). Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
+(Assumed). The full-product skill shows the `DATA-` rows at its checkpoint, so the user clears which accounts
+may write. Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
 
 Then switch to **sia-mcp-website-testing** and build the plan in priority order. When a check is saved, record its
 SIA test id next to its `CHK-` row. Update the model when the system or requirements change; keep IDs stable,
