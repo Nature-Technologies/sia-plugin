@@ -116,7 +116,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - The pipeline is **done** only when no row is empty.
    - The final message is short: counts, coverage %, bugs found, blocked items, and questions.
 
-(Section numbers in the list refer to the F59 design: 1.4 is the draft cycle in "Build from steps (drafts)" of
+(Section numbers in the list refer to the F60 design: 1.4 is the draft cycle in "Build from steps (drafts)" of
 sia-mcp-website-testing; 2.2 is the `HOF-` / `DATA-` sections and 2.3 the derivation table of sia-system-model.)
 
 ## How to run each phase
