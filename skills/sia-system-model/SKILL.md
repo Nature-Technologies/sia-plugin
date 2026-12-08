@@ -54,6 +54,11 @@ Mode follows from the inputs:
 | Requirements only | Specify | Model of what *should* exist; every check is Req-only until a site exists. |
 | + live site (any mode) | Observe | Explore with `start_recording` / `observe` to confirm screens, names and messages. |
 
+**Light pass.** **sia-mcp-website-testing** runs a light pass when it needs a product or app description and no
+model exists (before `create_app` / `create_product`, or to fill an empty description). Do only: roles (step 1)
+and capabilities (step 4), from the live site and any repo available, then write the `## Purpose` section and
+nothing else; skip diagrams, reconciliation and the check plan. Hand control straight back.
+
 A large system: model the whole at the level of roles and screens, then go deep only on the area the user
 cares about. Say what you left shallow.
 
@@ -71,6 +76,9 @@ Follow `references/extraction-guide.md`. Collect, in this order (each step narro
    behaviour a user sees when it is broken.
 7. **External touchpoints** (`EXT-`): email, SMS/OTP, payment, OAuth, webhooks, scheduled jobs, time-based
    expiry. These decide which SIA features a check needs.
+
+Then write the model's `## Purpose` section: one paragraph per product and per app (what it is for, who uses it),
+from roles and capabilities. Mark anything you could not confirm `[UNVERIFIED]`.
 
 ### 3. Reconcile requirements
 
@@ -111,9 +119,18 @@ Also list what the plan needs from SIA: environment variable **names**, one iden
 suites (smoke = P1, regression = all), and anything a check can't do (two browsers at once, native apps, …).
 Check what already exists first (`list_environments`, `list_identities`, `list_suites`) and reuse it.
 
-### 6. Review with the user, then hand off
+### 6. Write Purpose to SIA, review with the user, then hand off
 
-Show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions
+First, without being asked: write each paragraph of the model's `## Purpose` section to SIA, **only where the
+description is empty**. `list_products` / `list_projects` / `get_product` show current descriptions. Then
+`update_product(productId, description)` for a product and `update_app(projectId, description)` for an app; do
+not pass `overwrite` unless the user asked you to replace that one (they refuse non-empty text). If the product
+or app does not exist yet, `create_product(name, description)` / `create_app(name, description, startUrl?,
+productId?)` with that paragraph. These tools need `project:manage` / `products:manage` on the token: on "ask an
+admin to add it", tell the user once what to add, keep the Purpose in the model file, and continue.
+
+
+Then show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions
 (Assumed). Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
 
 Then switch to **sia-mcp-website-testing** and build the plan in priority order. When a check is saved, record its

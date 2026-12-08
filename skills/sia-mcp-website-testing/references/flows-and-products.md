@@ -15,14 +15,34 @@ If the server has products turned off, creating or recording a flow fails with
 | Tool | Parameters | Returns |
 |---|---|---|
 | `list_organizations` | – | `{id, name}` of organizations you can see |
-| `list_products` | `organizationId?` (defaults to the first organization) | products with their apps `{id, name}` |
-| `get_product` | `productId` | the product's apps with their `startUrl` |
+| `list_products` | `organizationId?` (defaults to the first organization) | products with their apps `{id, name, description}` |
+| `get_product` | `productId` | the product's `description` and its apps with `description` and `startUrl` |
 | `list_product_environments` | `productId` | product environments: `id, name, shareMode, sharedProjectIds, variableKeys` (values never returned) |
 | `list_product_identities` | `productId` | product logins: `id, name, loginTest, appProjectIds, ttlMinutes`, and when each was last signed in per environment (session state never returned) |
-| `list_flows` | `productId` | flows: `id, name, stepCount, environmentId, quarantined, lastRun` |
+| `list_flows` | `productId` | flows: `id, name, goal, description, missingText, stepCount, environmentId, quarantined, lastRun` (`missingText` counts the pieces of text still empty) |
 | `get_flow` | `flowId` | the full flow with its steps and indices |
 
 `get_test`, `update_test` and `delete_test` refuse a flow id and name the flow tool to use instead.
+
+## Create an app or a product
+
+Apps and products carry a **description** that says what they are for. You write it when you create them,
+without being asked, from the system model's `## Purpose` section (`.sia/system-model.md`). No model yet: run
+the light pass of **sia-system-model** first (roles + capabilities, from the live site and any repo), write
+`## Purpose`, then create.
+
+| Tool | Parameters | Notes |
+|---|---|---|
+| `create_product` | `name, description, organizationId?` | `description` required. `organizationId` only if you belong to several organizations |
+| `create_app` | `name, description, startUrl?, productId?, organizationId?` | `description` required. `productId` puts the app inside that product. If the start URL or the product link fails, the app still exists: the result says so (`warning`); do **not** call `create_app` again, fix that step in SIA |
+| `update_product` | `productId, description, overwrite?` | Description only |
+| `update_app` | `projectId, description, overwrite?` | Description only |
+
+Rules: the update tools refuse an existing description unless `overwrite: true` (set it only when the user asked
+you to rewrite that one). They never change names, keys or the "steps must have titles" setting: that stays a
+person's call. Good description: "Online shop where customers browse products and pay by card; staff manage
+orders." Bad: "Shop app". The tools need `project:manage` / `products:manage`: on "ask an admin to add it", tell
+the user once which permission the admin must add, and carry on with the checks (see SKILL.md).
 
 ## Product settings
 
@@ -39,11 +59,11 @@ refuses the flow otherwise ("login … is not available in this product").
 ```
 start_flow_recording(productId, projectId=<first app>, identityId=<product login>, environmentId?, startUrl?, device?)
 observe()                                   # read the page before acting
-type / click / select / assert / wait ...   # the same tools as a normal recording
-switch_session(projectId=<other app>, identityId=<other login>, startUrl?)
+type / click / select / assert / wait ...   # the same tools as a normal recording, each with a title
+switch_session(projectId=<other app>, identityId=<other login>, startUrl?, title="Switch to the dealer portal")
 observe()
 assert(...)
-save_flow(name, goal)                       # finishes the recording and creates the flow
+save_flow(name, goal, description)         # finishes the recording and creates the flow
 ```
 
 - `start_flow_recording` opens the first app already signed in as that login, and records the first
@@ -65,15 +85,19 @@ save_flow(name, goal)                       # finishes the recording and creates
   - AUTOMATED flows hold no `manual` steps.
   - A MANUAL flow is followed by a person in a manual session in the web app (its `switchSession` steps
     included) and is never run automatically.
-- Steps take the same `title`, `description` and `expectedResult` as checks, and the flow takes a `goal`. Write
-  them with the same rules as `manual-and-hybrid.md`, including the rules against made-up content.
+- Steps take the same `title`, `description` and `expectedResult` as checks, and the flow takes a `goal` and a
+  `description` (both required to create it). Write them always, as you record, with the same rules as
+  `manual-and-hybrid.md`, including the rules against made-up content. A `switch_session` title names the
+  person and app: "Switch to the dealer portal", not "Switch session".
+- If the product requires step titles, saving a flow with a new or changed step lacking one fails: "Steps 3, 5 need
+  a title (this product requires step titles)". Add the titles and save again.
 
 ## Edit a flow
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `create_flow` | `productId, name, goal?, mode? (AUTOMATED\|MANUAL), environmentId?, steps?` | Create from steps you already have (e.g. copied from `get_flow`). Prefer recording, so selectors come from real pages |
-| `update_flow` | `flowId, ops?, name?, goal?, mode?, environmentId?` | Same `ops` as `update_test` (indices from `get_flow`, applied in order). `goal`/`environmentId` `null` clears. A concurrent save in the web app is retried once |
+| `create_flow` | `productId, name, goal, description, mode? (AUTOMATED\|MANUAL), environmentId?, steps?` | `goal` and `description` required; every step needs a `title`. Create from steps you already have (e.g. copied from `get_flow`). Prefer recording, so selectors come from real pages |
+| `update_flow` | `flowId, ops?, changeNote?, name?, goal?, description?, mode?, environmentId?` | Same `ops` as `update_test`, including `describe` (indices from `get_flow`, applied in order; `insert`/`replace` need a `title`). `goal`/`description`/`environmentId` `null` clears; never clear text you did not write. Editing a flow: fill its empty goal, description and step text in the same call (one version). A concurrent save in the web app is retried once |
 | `delete_flow` | `flowId` | |
 
 ## Run

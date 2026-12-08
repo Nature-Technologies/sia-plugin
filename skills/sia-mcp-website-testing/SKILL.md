@@ -16,7 +16,8 @@ References (read when needed):
 - `references/manual-and-hybrid.md`: manual steps, MANUAL and HYBRID checks, goal / title / description /
   expected result for people, and the rules against made-up content.
 - `references/flows-and-products.md`: products, flows that switch between apps and logins, product
-  environments and logins, product runs.
+  environments and logins, product runs, creating apps and products.
+- `references/describe-existing.md`: the scan-and-fill pass for checks, flows, apps and products that lack text.
 
 When a run fails, switch to the **sia-mcp-run-debugging** skill. For a system you don't know yet, or to validate
 requirements, build a model first with **sia-system-model**. If `.sia/system-model.md` exists, read it and build its
@@ -27,6 +28,41 @@ check plan: record each saved test id next to its `CHK-` row. Any SIA file you w
 Selectors, expected text and rules come only from what you observed (`observe`, recorded steps), a document the
 user gave you, or the app's source code. Quote page text exactly. When you could not see or read something,
 write `[UNVERIFIED]` and ask; never fill it with a likely answer. Details: `references/manual-and-hybrid.md`.
+
+## Write the words, by default
+
+A person who cannot read code must be able to open any check, flow, app or product and see what it is for and
+what each step does. So you write the text **yourself, every time, without being asked**. These are defaults,
+not options:
+
+| When | You do, in the same call |
+|---|---|
+| Create a check or flow (`save_test`, `save_flow`, `create_flow`) | `goal` (what it proves) and `description` (what it does). Both are required |
+| Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, tab tools, `switch_session`) | `title` (required) and a `description` |
+| Edit an existing check or flow for any reason (fix, heal, add a step) | Fill its empty goal, description and step text in the same `update_test` / `update_flow`: still one version |
+| Start work in an app or product | `find_missing_text`; fill the gaps as part of the job (`references/describe-existing.md`) and say so in the report |
+| Create an app or product (`create_app`, `create_product`) | Its `description`, from the system model. No model yet: run the light pass of **sia-system-model** first |
+
+Titles are a verb plus the thing, in the user's words, not the selector's:
+
+| Good | Bad |
+|---|---|
+| Click Sign in | Click button |
+| Enter the admin email | Fill #email |
+| Check the order total | Assert text |
+| Open the Settings page | Step 4 |
+| Wait for the dashboard | Wait for URL /dashboard |
+
+Rules:
+- Description: one sentence on what the step does or checks, from what you saw. It can quote the page text.
+- **Never invent intent.** If you cannot say honestly what a step is for, leave its title or description blank
+  and list the step in your final report. A confident wrong title is worse than none.
+- **Never overwrite a person's text** (goal, description, title) unless the user asked for that item. `describe`
+  ops and `update_app` / `update_product` refuse non-empty text unless `overwrite: true`; do not set it on your own.
+- Save results carry `warnings` (steps without a description, a missing goal or description). Fix them before
+  you report, or list what stays blank and why.
+- If a project requires step titles, a save with a new or changed step lacking one fails with "need a title";
+  add the title and save again.
 
 ## Workflow
 
@@ -45,6 +81,8 @@ permission (see the README); say so instead of working around it.
 For a test that crosses apps or logins (for example admin creates a dealer, then the dealer signs in), use a
 flow: start with `list_organizations` / `list_products` and follow `references/flows-and-products.md`.
 
+- `find_missing_text(projectId | productId)` first: it lists what lacks a goal, description or title. Gaps are
+  yours to fill (`references/describe-existing.md`).
 - `list_projects` → project id. `list_environments(projectId)` → environment ids and **variable keys**
   (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`, `list_fixtures`.
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
@@ -62,16 +100,17 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
 
 ```
 start_recording(projectId, url="{{BASE_URL}}/login", environmentId)   # env resolves {{VAR}} in what you type
-type(selector, "{{ADMIN_USERNAME}}")   # the browser gets the value; the step keeps {{VAR}}
-type(selector, "{{ADMIN_PASSWORD}}")   # you never see the secret
-click("page.getByRole('button', { name: 'Sign in' })")
-wait(for="url", url="/dashboard")
+type(selector, "{{ADMIN_USERNAME}}", title="Enter the admin email")   # the browser gets the value; the step keeps {{VAR}}
+type(selector, "{{ADMIN_PASSWORD}}", title="Enter the admin password")   # you never see the secret
+click("page.getByRole('button', { name: 'Sign in' })", title="Click Sign in", description="Submits the login form")
+wait(for="url", url="/dashboard", title="Wait for the dashboard")
 observe()                              # accessibility snapshot + screenshot: read real roles/names here
-navigate("{{BASE_URL}}/settings")
-assert(kind="visible", selector="page.getByRole('heading', { name: 'Settings' })")
-save_test(name, environmentId)         # finishes the recording and creates the check
+navigate("{{BASE_URL}}/settings", title="Open the Settings page")
+assert(kind="visible", selector="page.getByRole('heading', { name: 'Settings' })", title="Check the Settings heading")
+save_test(name, goal, description, environmentId)   # finishes the recording and creates the check
 ```
 
+- Every recording call carries `title` (and a `description`): without a title the call is refused.
 - Every action returns a fresh snapshot and screenshot. **Read it before the next action**; choose selectors
   from the snapshot, not from guesses.
 - Typing `{{VAR}}` values through the recorder is how you explore a page *as a given user* without seeing
@@ -82,8 +121,8 @@ save_test(name, environmentId)         # finishes the recording and creates the 
 ### 4. Save, read back, harden
 
 `get_test(testId)` shows steps with indices. Edit with `update_test(testId, ops=[...])`:
-`insert` (before index; index = step count appends), `replace`, `delete`, `move`. Each op's index refers to the
-list after the previous op.
+`insert` (before index; index = step count appends), `replace`, `describe` (text only), `delete`, `move`. Each
+op's index refers to the list after the previous op. `insert` and `replace` steps need a `title`.
 
 A check is done when:
 - [ ] Every action targets one element (role/label/test-id selector; `exact: true` or `nth` where needed).
@@ -92,8 +131,9 @@ A check is done when:
 - [ ] Login is an **identity** (`update_test identityId`), not repeated login steps (see `patterns.md`).
 - [ ] Anything it creates is named `…-{{RUN_ID}}` and deleted at the end of the same check.
 - [ ] Side-effect checks have `retryCount: 0`; read-only checks may use `retryCount: 1–2`.
-- [ ] It has a `goal` (what it proves, in plain words), and steps a tester reads have a `title` and, where it
-      helps, an `expectedResult` quoting the real page text.
+- [ ] **Always:** it has a `goal` and a `description`, and every step has a `title` and a `description`,
+      written as you went (see "Write the words, by default"). Steps you could not describe honestly are blank
+      and listed in your report. `expectedResult` quotes real page text where it helps.
 - [ ] Steps the browser cannot do or judge (captcha, phone code, real payment, a visual judgement) are
       `manual` steps with a title, description and expected result, which makes the check HYBRID or MANUAL
       (see `references/manual-and-hybrid.md`).
@@ -118,3 +158,12 @@ A check is done when:
 - Delete scratch checks, suites and environments you created; list anything you left and why.
 - Report per check: id, type (`mode`), what it covers, last run id + status, known limits, and every
   `[UNVERIFIED]` item as a question.
+- Report the words too: what text you added to existing items (ids), every step left blank because you could not
+  describe it honestly (check id + step number), and anything you could not write for lack of permission.
+
+### Permissions for apps and products
+
+`create_app`, `update_app`, `create_product`, `update_product` need `project:manage` / `products:manage`, which
+the SIA plugin preset does not carry. If one returns "This needs the project:manage permission on your token; ask
+an admin to add it" (or `products:manage`), tell the user **once** what the admin must add, then carry on with
+everything else: checks and flows do not need them. Do not retry, and do not work around it.

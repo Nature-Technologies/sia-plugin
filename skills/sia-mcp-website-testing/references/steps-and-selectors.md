@@ -8,8 +8,43 @@
   "title": "Save the form", "description": "…", "expectedResult": "…" }
 ```
 
-`title` (≤ 200), `description` and `expectedResult` (≤ 2000) are optional on every step and are read by people
-only; the worker ignores them. Write them so a tester who has never seen the page can follow them.
+`title` (≤ 200), `description` and `expectedResult` (≤ 2000) are read by people only; the worker ignores them.
+Write them so a tester who has never seen the page can follow them.
+
+**Every recording call carries them.** `navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`,
+`switch_to_new_tab`, `switch_to_tab`, `close_tab`, `save_value` and `switch_session` take `title` (**required**:
+the call is refused without it) and `description` (write one). `insert` and `replace` ops need a `title` too.
+Steps you do not record (a popup follow-up the recorder adds itself) get a generated title.
+
+```
+click("page.getByRole('button', { name: 'Sign in' })", title="Click Sign in", description="Submits the login form")
+```
+
+### Good titles: verb + thing
+
+| Step | Title |
+|---|---|
+| `goto` the settings URL | Open the Settings page |
+| `fill` the email box | Enter the admin email |
+| `click` Sign in | Click Sign in |
+| `assertText` on the total | Check the order total |
+| `waitForURL` `/dashboard` | Wait for the dashboard |
+
+Bad: "Click button", "Fill #email", "Step 4", "Assert". Name what the user sees ("Sign in", "Email"), not the
+selector. Never put a secret or a literal password in a title or description; `{{VAR}}` names are fine.
+
+### Changing the words only
+
+`update_test` / `update_flow` op `describe` sets `title`, `description` or `expectedResult` of one step and
+never touches its selector or value:
+
+```json
+{ "op": "describe", "index": 3, "title": "Check the order total", "description": "The total shows 42.00" }
+```
+
+It refuses a field that already has text ("Step 4 already has a title; pass overwrite: true to replace it").
+Add `overwrite: true` only when the user asked you to rewrite that item. Fill only what is empty; leave a step
+blank when you cannot say what it is for, and report it.
 
 ## Actions
 
