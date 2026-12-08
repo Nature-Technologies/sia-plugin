@@ -64,7 +64,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Output: `.sia/triage.md`.
 1. **Model.**
    - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time.
-   - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8–9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8–9).
+   - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8â€“9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8â€“9).
 2. **Plan.**
    - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in sia-system-model step 5.
    - Plan like a QA engineer: every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` gets at least one
