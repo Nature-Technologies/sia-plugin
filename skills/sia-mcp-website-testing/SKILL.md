@@ -165,9 +165,11 @@ recording for multi-page discovery; use `create_test` for variants.
    It runs a selector preflight, signed out and without environment values. In `block` mode (the default) it saves
    only if every step resolves; in `advise` mode it always saves and returns the report. `advise` is automatic when
    `identityId` is set, the url or steps use `{{VAR}}` (the signed-out preflight cannot see those pages), or every
-   step is `manual` or an API `request`; a preflight error then never blocks the save. Pass
+   step is `manual`; a preflight error then never blocks the save. Pass
    `preflight: 'advise'` for a check expected to fail (a Req-only row, a known bug). On save it creates
    `[DRAFT] <name>`, quarantined, and triggers one run. Every result says `preflightMode` (`block` | `advise`).
+   An all-manual check is saved as a quarantined draft with no run (`runId: null`, `manual: true`): a person runs it
+   in the web app (manual session) and it is promoted after that, never deleted for lacking automated runs.
 4. On `saved: false`, read `next`:
    - A preflight failure (block mode: steps `not_found`, `ambiguous` or `action_failed`) saves nothing: fix the
      steps from the preflight and call again. Skipped steps do not block. Only this case means "fix the steps".
@@ -177,7 +179,8 @@ recording for multi-page discovery; use `create_test` for variants.
    is a hint to check the step.
 5. Wait on the returned `runId` with `get_run(runId)` (`list_runs` for several). If `runId` is null (`runError` is
    set), call `trigger_run(environmentId, testId)` yourself; if that is refused for lack of `runs:trigger`, report it
-   and leave the draft. The preflight checks selectors only. It skips waits, URL / title /
+   and leave the draft. A refusal because the check needs a person (409, "run it manually") is not a failed fix
+   round: a person runs it in the web app. The preflight checks selectors only. It skips waits, URL / title /
    hidden asserts, and steps after an unresolved `{{VAR}}` or a session switch. The runs are the real proof.
 6. Fix from the run evidence (`sia-mcp-run-debugging`) with `update_test`.
 7. Start the second run with `trigger_run(environmentId, testId)`. After two passes in a row, promote it: `update_test` with the name without `[DRAFT] ` and `quarantined: false`.
