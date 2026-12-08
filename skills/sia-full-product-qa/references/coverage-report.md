@@ -122,7 +122,9 @@ Date: <YYYY-MM-DD> · Plan approved: <date> · Model: .sia/system-model.md
 - Coverage: <covered> / <all non-n/a items> = <x>%
 - Bugs found: <n> · Blocked: <n> · Questions: <n>
 
-Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are not covered.
+Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are not covered. An all-manual draft
+(`manual: awaiting person run`) fills its Coverage cell with the check id but is not covered until a person has
+passed it in the web app; list it under follow-ups.
 
 ## Items
 

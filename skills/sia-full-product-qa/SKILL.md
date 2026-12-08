@@ -216,7 +216,8 @@ owns it. Then send the final message.
 `.sia/coverage.md` has no empty Coverage cell, and every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
 has both a positive and a negative row (or a negative with `n/a: <why>`). The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
-- coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`),
+- coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
+  Coverage cell with the check id but is not covered until a person has passed it, and is listed as a follow-up),
 - bugs found (id, check, one line each),
 - blocked items (with reason), naming every missing variable,
 - follow-ups for the web app (the flows suite and schedule, the alert channel if not created),

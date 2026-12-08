@@ -58,7 +58,9 @@ Follow the skill sia-mcp-website-testing. In particular:
    `deleted: false` means `delete_test` the returned `testId` before you retry.
    Fix from the run evidence (sia-mcp-run-debugging), never by guessing. **Two passing real runs in a row**, then
    promote (name without `[DRAFT] `, `quarantined: false`). After 3 failed fix rounds, delete it and return status
-   `deleted` with the reason. Never add a check to a suite (the orchestrator builds suites; never a `[DRAFT]`).
+   `deleted` with the reason. Exception: an all-manual check (`create_test` returns `manual: true`, no run) is
+   never run by you and never deleted for lacking runs: leave it `[DRAFT]` and quarantined and return status
+   `manual: awaiting person run` with `run1`/`run2` = `-`. Never add a check to a suite (the orchestrator builds suites; never a `[DRAFT]`).
 8. **expectedResult is required** on every assert, wait and manual step, quoting the page text it checks. If
    nothing was observed to quote, leave it blank and list the step under blank-text steps.
 9. Every check and flow has a `goal` and a `description`; every step a `title` and a `description`.
@@ -92,7 +94,7 @@ CHK-id | testId | run1 | run2 | status | blank-text steps | [UNVERIFIED] items
 - `testId`: the check or flow id, or `-` if none was saved.
 - `run1`, `run2`: the last two run ids, or `-`.
 - `status`: `passed` (two passing runs, promoted), `known bug: <one line>` (renamed, still quarantined),
-  `blocked: <reason>` (`blocked: missing <VAR>` for a missing credential), or `deleted: <reason>`.
+  `blocked: <reason>` (`blocked: missing <VAR>` for a missing credential), `manual: awaiting person run` (all-manual draft, a person runs it), or `deleted: <reason>`.
 - `blank-text steps`: step numbers left without a title, description or expected result, e.g. `3 (expectedResult)`,
   or `-`.
 - `[UNVERIFIED] items`: short questions, separated by `;`, or `-`.
