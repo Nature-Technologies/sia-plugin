@@ -46,10 +46,25 @@ The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `asse
 
 Every recording action returns the new page view: read it before the next action.
 
+**`recordingId`.** `start_recording` and `start_flow_recording` results include a line `recordingId: <id>`. Every
+recording-scoped tool (`observe`, `navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`,
+`finish_recording`, `save_value`, `switch_to_new_tab`, `switch_to_tab`, `close_tab`, `switch_session`,
+`validate_test`, `save_test`, `save_flow`) takes an optional `recordingId`. Without it: one open recording is used;
+several give "Several recordings are open; pass recordingId"; an unknown id gives "No open recording with id <id>".
+`start_recording` and `start_flow_recording` also take an optional `parallel: true`, which keeps other open
+recordings running. Without it, a new start stops any recording not started with `parallel: true`.
+The backend allows 5 recording sessions at once across all users; on 429 "Too many active recording sessions" wait
+`Retry-After` and retry.
+
+**`expectedResult`.** The recording tools accept `expectedResult` (max 2000 characters) next to `title` and
+`description`. Save warnings and `find_missing_text` flag "Step N (index N-1) has no expected result" for steps
+whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
+
 ## Editing checks
 
 | Tool | Parameters | Notes |
 |---|---|---|
+| `create_test` | `projectId, name, goal, description, url, steps[], environmentId, identityId?, device?, retryCount?, preflight?` | Needs `checks:edit`. Each step needs a `title`; `environmentId` is required; `retryCount` 0-3. Runs a selector preflight (`POST /tests/validate`) **signed out and without environment values**. `preflight`: `block` (default) or `advise`. The effective mode is `advise` when `preflight: 'advise'` is passed, when `identityId` is set, or when the url or a step's selector / value / expected uses `{{VAR}}` (the signed-out preflight cannot judge those pages), or when every step is `manual` (the preflight cannot check them); otherwise `block`. If the preflight itself errors, `advise` mode saves anyway with `preflight: {error}`, and `block` mode saves nothing and says to pass `preflight: 'advise'`. In `block` mode any `not_found`, `ambiguous` or `action_failed` (or a report without results) returns `{saved: false, preflight, preflightMode, next}` and saves nothing (skipped steps do not block). In `advise` mode the draft is always saved and the report is returned for reading. Pass `preflight: 'advise'` for a check expected to fail (Req-only, known bug). On save it creates `[DRAFT] <name>`, quarantines it, triggers one run (an all-manual check is saved quarantined with no run: `runId: null`, `manual: true`; a person runs it in the web app and it is promoted after that, never deleted for lacking automated runs; a run refusal is not a failed fix round), and returns `{saved: true, testId, name, quarantined: true, runId \| null, manual?, runError?, preflight, preflightMode, next, warnings?}`. If quarantining fails it deletes the draft and returns `{saved: false, quarantineError, deleted, testId (only when not deleted), preflight, preflightMode, next}`; no run starts. If `deleted` is false, `delete_test` that `testId` before retrying. Every result carries `preflightMode` (`block` \| `advise`). The preflight is a selector check only (it skips waits, URL / title / hidden asserts, and steps after an unresolved `{{VAR}}` or a session switch): the runs are the real proof. Promote with `update_test` (see "Build from steps" in the skill) |
 | `update_test` | `testId, ops?, changeNote?, goal?, description?, name?, url?, environmentId?, identityId?, device?, retryCount?, retryBackoffMs?, quarantined?, allowPreempt?` | `ops` (every `index` is 0-based, as in `get_test`; warnings say "Step N (index N-1)"): `insert{index,step}`, `replace{index,step}` (both need a step `title`), `describe{index, title?, description?, expectedResult?, overwrite?}` (text only; refuses non-empty text without `overwrite: true`), `delete{index}`, `move{from,to}`, applied in order. `changeNote` is the version's note (e.g. "Added titles and descriptions"). The result carries `warnings` for steps still lacking text, and for an empty goal or description. `identityId`/`environmentId`/`goal`/`description` `null` clears (never clear text you did not write). `retryCount` 0–3. `mode` is accepted and ignored: the type follows the steps (`manual-and-hybrid.md`). `allowPreempt` (default `true`) lets a run pause between steps so a person can use the browser node for a manual session; resume restores cookies, storage and the URL but not unsaved page state. Set `false` for checks with fragile page state. Flows are never paused |
 | `delete_test` | `testId` | |
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |

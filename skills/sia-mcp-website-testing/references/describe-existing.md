@@ -31,6 +31,28 @@ fill gaps only in the checks and flows you open with `get_test` / `get_flow` for
 6. **Report.** Per item: id, what you added, the steps left blank (check id + step number) and why, and anything
    that needs an admin permission.
 
+## Backfill expected results
+
+Steps recorded before `expectedResult` existed have none. `find_missing_text` and save warnings flag them ("Step N
+(index N-1) has no expected result") for `assert*`, `waitForURL`, `waitForSelector` and `manual` steps. Fill them
+in the same single `update_test` / `update_flow` as the rest of the pass:
+
+- Set `expectedResult` from the step's `expected` value, by kind:
+
+  | Step | Wording |
+  |---|---|
+  | `assertText` / `assertValue` | `Shows the text "<expected>"` |
+  | `assertURL` / `waitForURL` | `The page URL matches <expected>` |
+  | `assertTitle` | `The page title is "<expected>"` |
+  | `assertCount` | `<expected> matching items are shown` |
+  | `assertVisible` / `assertHidden` / `assertEnabled` / `assertChecked`, no `expected` | Describe from the selector's visible name only if the step's title or description already names it; otherwise leave blank and list it |
+
+  With `not: true`, invert the wording (`Does not show the text "<expected>"`, `The page URL does not match <expected>`).
+- A step with nothing observed (no `expected`, nothing you read on the page): leave it blank and list it in the
+  report (check id + step number). Never guess the text.
+- Use `describe` ops only (`{ "op": "describe", "index": 4, "expectedResult": "Shows the text \"Order saved\"" }`),
+  never `overwrite`: a non-empty `expectedResult` stays as the person wrote it.
+
 ## Example
 
 `find_missing_text(projectId)` returns, for check `login-smoke`: `missing: ['goal','description']`, steps

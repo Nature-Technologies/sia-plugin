@@ -19,6 +19,8 @@ References (read when needed):
   environments and logins, product runs, creating apps and products.
 - `references/describe-existing.md`: the scan-and-fill pass for checks, flows, apps and products that lack text.
 
+Whole product or app end to end → **sia-full-product-qa**.
+
 When a run fails, switch to the **sia-mcp-run-debugging** skill. For a system you don't know yet, or to validate
 requirements, build a model first with **sia-system-model**. If `.sia/system-model.md` exists, read it and build its
 check plan: record each saved test id next to its `CHK-` row. Any SIA file you write in a project goes under `.sia/`.
@@ -37,8 +39,8 @@ not options:
 
 | When | You do, in the same call |
 |---|---|
-| Create a check or flow (`save_test`, `save_flow`, `create_flow`) | `goal` (what it proves) and `description` (what it does). Both are required |
-| Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, `save_value`, tab tools, `switch_session`) | `title` (required) and a `description` |
+| Create a check or flow (`save_test`, `save_flow`, `create_flow`, `create_test`) | `goal` (what it proves) and `description` (what it does). Both are required |
+| Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, `save_value`, tab tools, `switch_session`) | `title` (required) and a `description`. For asserts, waits and manual steps also `expectedResult` (max 2000 characters), quoting the page text the step checks |
 | Edit an existing check or flow for any reason (fix, heal, add a step) | Fill its empty goal, description and step text in the same `update_test` / `update_flow`: still one version |
 | Start work in an app or product | `find_missing_text`; fill the gaps in what the task touches, plus up to 10 other items, and report the rest (`references/describe-existing.md`) |
 | Create an app or product (`create_app`, `create_product`) | Its `description`, from the system model. No model yet: run the light pass of **sia-system-model** first |
@@ -95,6 +97,15 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
   title. Gaps are yours to fill (`references/describe-existing.md`). If `find_missing_text` is not in your tool
   list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in
   the checks and flows you open with `get_test` / `get_flow` for the task.
+- **Triage first.** When `list_runs` or the project health shows failing or flaky checks: for a single check or
+  a small task, report only. List the failing or flaky checks in the report and ask before quarantining,
+  renaming or moving any. The full sort-and-act triage below (quarantine, Known bugs suite, `.sia/triage.md`)
+  is done only by `sia-full-product-qa` phase 0 or when the user asks for triage. For that triage, sort each one before
+  adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site, or environment (URL, secret,
+  login). Report the sort. A known bug: write it in `.sia/triage.md` with the evidence and the run id; rename its
+  check without `[DRAFT] ` if needed, keep or set `quarantined: true` (`update_test`), and put it only in the
+  app's "Known bugs (expected to fail)" suite (if that suite does not exist yet, record the move as pending and
+  do it when you create suites).
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
 - Throwaway or exploratory work goes in a sandbox project, not the team's real one.
 
@@ -128,6 +139,61 @@ save_test(name, goal, description, environmentId)   # finishes the recording and
 - `validate_test` (after `finish_recording`, before `save_test`) replays the recording once and reports which
   selectors are ambiguous or missing. Use it on anything non-trivial.
 
+### Several recordings at once
+
+`start_recording` and `start_flow_recording` return a line `recordingId: <id>`. When another agent may be
+recording at the same time, pass that `recordingId` on **every** recording call (`observe`, `navigate`, `click`,
+`type`, `select`, `upload`, `assert`, `wait`, `finish_recording`, `save_value`, the tab tools, `switch_session`,
+`validate_test`, `save_test`, `save_flow`). Without it: one open recording is used; several give the error
+"Several recordings are open; pass recordingId"; an unknown id gives "No open recording with id <id>".
+Also start with `parallel: true`: without it, a new start stops any open recording that was not started with
+`parallel: true` (the old single-recording behaviour). Sub-agents always pass `parallel: true`.
+The backend allows 5 recording sessions at once across all users. On a 429 "Too many active recording sessions",
+wait the `Retry-After` time and try again.
+
+### Build from steps (drafts)
+
+For variants on pages you have already seen, send the steps in one call instead of recording each action. Use a
+recording for multi-page discovery; use `create_test` for variants.
+
+1. Explore with `observe`, which needs an open recording: open one (`start_recording`, read-only browsing) to
+   observe the pages, then finish it without saving (or reuse one you already have). Read the roles and names.
+   The steps you write go to `create_test`, not into that recording.
+2. Write the steps from the snapshot, each with `title`, `description` and, for asserts, waits and manual steps, an
+   `expectedResult` quoting the page text.
+3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, device?, retryCount?, preflight?)`.
+   It runs a selector preflight, signed out and without environment values. In `block` mode (the default) it saves
+   only if every step resolves; in `advise` mode it always saves and returns the report. `advise` is automatic when
+   `identityId` is set, the url or steps use `{{VAR}}` (the signed-out preflight cannot see those pages), or every
+   step is `manual`; a preflight error then never blocks the save. Pass
+   `preflight: 'advise'` for a check expected to fail (a Req-only row, a known bug). On save it creates
+   `[DRAFT] <name>`, quarantined, and triggers one run. Every result says `preflightMode` (`block` | `advise`).
+   An all-manual check is saved as a quarantined draft with no run (`runId: null`, `manual: true`): a person runs it
+   in the web app (manual session) and it is promoted after that, never deleted for lacking automated runs.
+4. On `saved: false`, read `next`:
+   - A preflight failure (block mode: steps `not_found`, `ambiguous` or `action_failed`) saves nothing: fix the
+     steps from the preflight and call again. Skipped steps do not block. Only this case means "fix the steps".
+   - `quarantineError` set: the draft could not be quarantined and no run started. If `deleted` is false,
+     `delete_test` the returned `testId` before you retry; then call `create_test` again.
+   In advise mode, read the preflight report anyway: a `not_found` on a signed-out page is expected, elsewhere it
+   is a hint to check the step.
+5. Wait on the returned `runId` with `get_run(runId)` (`list_runs` for several). If `runId` is null (`runError` is
+   set), call `trigger_run(environmentId, testId)` yourself; if that is refused for lack of `runs:trigger`, report it
+   and leave the draft. A refusal because the check needs a person (409, "run it manually") is not a failed fix
+   round: a person runs it in the web app. The preflight checks selectors only. It skips waits, URL / title /
+   hidden asserts, and steps after an unresolved `{{VAR}}` or a session switch. The runs are the real proof.
+6. Fix from the run evidence (`sia-mcp-run-debugging`) with `update_test`.
+7. Start the second run with `trigger_run(environmentId, testId)`. After two passes in a row, promote it: `update_test` with the name without `[DRAFT] ` and `quarantined: false`.
+8. After 3 failed rounds, `delete_test` it and report why.
+
+Never add a `[DRAFT]` check to a suite.
+
+Flows follow the same cycle with the existing tools:
+1. `create_flow` with the name `[DRAFT] ...`.
+2. `update_flow` with `quarantined: true`.
+3. `run_flow` and follow it with `get_run`; fix from the run evidence (`update_flow`) until it passes twice in a row. After 3 failed rounds, `delete_flow` it and report why.
+4. After two passes in a row, promote with `update_flow` (name without `[DRAFT] `, `quarantined: false`).
+
 ### 4. Save, read back, harden
 
 `get_test(testId)` shows steps with 0-based indices. Edit with `update_test(testId, ops=[...])`:
@@ -143,11 +209,17 @@ A check is done when:
 - [ ] Side-effect checks have `retryCount: 0`; read-only checks may use `retryCount: 1–2`.
 - [ ] **Always:** it has a `goal` and a `description`, and every step has a `title` and a `description`,
       written as you went (see "Write the words, by default"). Steps you could not describe honestly are blank
-      and listed in your report. `expectedResult` quotes real page text where it helps.
+      and listed in your report. Every assert, wait and manual step has an `expectedResult` quoting the page text
+      it checks, unless nothing was observed to quote: then it stays blank and is listed in the report (a save warns "Step N (index N-1) has no expected result" for `assert*`, `waitForURL`,
+      `waitForSelector` and `manual` steps).
 - [ ] Steps the browser cannot do or judge (captcha, phone code, real payment, a visual judgement) are
       `manual` steps with a title, description and expected result, which makes the check HYBRID or MANUAL
       (see `references/manual-and-hybrid.md`).
 - [ ] It passes twice in a row (automated checks; a HYBRID check needs a person at each manual step).
+- [ ] A capability is not covered by a happy path alone: pair each positive check with its negative check(s)
+      (empty required field, invalid input, a limit just outside, a denied role, a forbidden state, cancel
+      without saving). A negative's `expectedResult` quotes the refusal message seen; see step 5 of
+      sia-system-model.
 
 ### 5. Run and confirm
 

@@ -74,6 +74,20 @@ generic message, it may itself be a finding.
 `@Scheduled`), `expiresAt`, `ttl`. Each becomes an `EXT-` row with the SIA approach: signal, durable wait,
 identity (for OAuth logins), or "not checkable" (e.g. a real card charge without a test mode).
 
+### Hand-offs
+
+A hand-off is where one app's action shows up in another app. Look for:
+- An entity written by one app's routes and read by another app's screens (a shared API or DB model).
+- Emails or notifications sent to another role.
+- Status changes that another app shows.
+
+Record each as `HOF-`: from app · role · action, to app · role · observable outcome. Each gets at least one positive and one negative flow (or a negative with `n/a: <why>`).
+
+### Test data
+
+List the variable and identity names the checks need (never values) and for each: the app, the role it plays,
+and what writing may create or change. Mark **may write** `no` unless the user already said yes.
+
 ## In requirement documents
 
 - **Roles**: the "As a …" of user stories, personas, permission tables.
@@ -97,6 +111,9 @@ Use the SIA MCP recorder as a black-box explorer; nothing is saved unless you ca
 4. Submit an empty form once to collect validation messages. Don't submit anything that sends email, charges,
    or deletes real data.
 5. `finish_recording()` without saving, or delete the scratch check.
+
+Hand-offs: whatever one role creates that appears in another app's lists. Create it only with a writable test
+account (`DATA-` says yes), then look for it in the other app as the other role.
 
 Source for these items: `observed:<url>` with the role used.
 

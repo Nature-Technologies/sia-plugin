@@ -30,7 +30,7 @@ References:
   - **Code-only**: built, not required. Ask whether it is intended; it still gets a check if users can reach it.
   - **Conflict**: requirement and code disagree. Name both versions; the user decides which is right.
   - **Assumed**: inferred, no source. Keep these few and list them as questions.
-- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `REQ-`, `CHK-`) so checks, runs and
+- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `HOF-`, `DATA-`, `REQ-`, `CHK-`, `FLW-`) so checks, runs and
   later model revisions refer to the same thing.
 - **Names, never values.** Record that a credential or URL is needed as a variable name (`ADMIN_PASSWORD`,
   `BASE_URL`). Never copy secrets, tokens or personal data from `.env`, config, seeds or fixtures.
@@ -76,6 +76,10 @@ Follow `references/extraction-guide.md`. Collect, in this order (each step narro
    behaviour a user sees when it is broken.
 7. **External touchpoints** (`EXT-`): email, SMS/OTP, payment, OAuth, webhooks, scheduled jobs, time-based
    expiry. These decide which SIA features a check needs.
+8. **Hand-offs** (`HOF-`): where one app's action shows up in another app, for another role or in another
+   product. Each row: from app · role · action, to app · role · observable outcome. Each gets at least one positive and one negative flow (or a negative with `n/a: <why>`).
+9. **Test data** (`DATA-`): which accounts and variables the checks use and which may be written with. Names
+   only, never values. The default is **no write** until the user clears it at the checkpoint.
 
 Then write the model's `## Purpose` section: one paragraph per product and per app (what it is for, who uses it),
 from roles and capabilities. Mark anything you could not confirm `[UNVERIFIED]`.
@@ -101,18 +105,49 @@ Keep each diagram readable (≤ ~25 nodes). Split by area rather than cram.
 
 ### 5. Derive the check plan
 
-Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, then prune:
+Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, then prune. Plan like a QA
+engineer: **positive and negative checks** (see below the table).
 
 | Model element | Checks |
 |---|---|
-| `CAP-` | Happy path: do it, assert the outcome the user sees. |
+| `CAP-` | Happy path (positive): do it, assert the outcome the user sees. Plus its negative check(s). |
 | Matrix cell *denied* | Denied role: control absent **and** direct URL refused (catches UI-only gating). |
-| `ST-` transition | Reach the source state, trigger, assert the new state is shown; one for a forbidden transition. |
-| `RULE-` | One violating input per rule, assert the message; boundary values as data cases. |
+| `ST-` transition | Reach the source state, trigger, assert the new state is shown. Plus one forbidden-transition check per stateful entity. |
+| `RULE-` | One violating input per rule, assert the message (negative); a valid input just inside the limit (positive); boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
+| `SCR-` | Load + key content check (a heading or value the user sees). |
+| List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
+| Form | Valid submit (positive) + required-field check + cancel-without-saving check (negatives). |
+| `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other (positive). Plus a negative flow: a refused or cancelled action in the first app does not show up, or is not actionable, in the other. |
 | `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
+
+**Positive and negative.** Every plan row has a **Kind**: `positive` (the action succeeds and the user sees the
+right outcome) or `negative` (the system correctly refuses or handles bad input or state, and the user sees the
+right message). Every `CAP-`, every form, every `RULE-`, every `ST-` transition and every `HOF-` gets **at least
+one positive and at least one negative row**. If a negative truly does not apply, write the negative row anyway
+with Coverage `n/a: <why>`. A happy path alone never covers an element. Derive negatives from:
+- a required field left empty;
+- an invalid format (email, number, date, file type);
+- a boundary just outside the limit (and just inside it as a positive);
+- a duplicate where the value must be unique;
+- a denied role: control absent **and** direct URL refused;
+- a forbidden state transition;
+- a non-existent record, or another tenant's record, opened by URL;
+- cancel or back without saving leaves the data unchanged;
+- a double submit creates one item, not two;
+- an expired or invalid session or link, where the app has one.
+
+The expected result of a negative quotes the exact refusal message that was seen (page, code or document); never
+an invented one. Not observed yet: `[UNVERIFIED]`.
+
+A check that writes data with an account whose `DATA-` row says no write is not run: its Coverage is
+`blocked: needs a writable test account`.
+
+Every plan row has a **Coverage** cell: a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`,
+`n/a: <why not end-user testable>`. An empty cell means not done, so completeness is checkable. Cells are empty at plan time; fill one when a
+test or flow is saved, or when the row is ruled blocked, known bug or n/a.
 
 Prioritise: P1 = core journeys and permission denials, P2 = rules and states, P3 = edge cases.
 Also list what the plan needs from SIA: environment variable **names**, one identity per role, data cases,
@@ -120,6 +155,8 @@ suites (smoke = P1, regression = all), and anything a check can't do (two browse
 Check what already exists first (`list_environments`, `list_identities`, `list_suites`) and reuse it.
 
 ### 6. Write Purpose to SIA, review with the user, then hand off
+
+When run by sia-full-product-qa as a per-app model agent, stop after step 5: the orchestrator's checkpoint replaces this review.
 
 First, without being asked: write each paragraph of the model's `## Purpose` section to SIA, **only where the
 description is empty**. `list_products` / `list_projects` / `get_product` show current descriptions. Then
@@ -132,7 +169,8 @@ admin to add it" error: tell the user once what to add, keep the Purpose in the 
 
 
 Then show the user: counts per element, the gap list (Req-only, Code-only, Conflict), and the open questions
-(Assumed). Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
+(Assumed). The full-product skill shows the `DATA-` rows at its checkpoint, so the user clears which accounts
+may write. Ask them to resolve conflicts before checks are written for those items: a check encodes one answer.
 
 Then switch to **sia-mcp-website-testing** and build the plan in priority order. When a check is saved, record its
 SIA test id next to its `CHK-` row. Update the model when the system or requirements change; keep IDs stable,

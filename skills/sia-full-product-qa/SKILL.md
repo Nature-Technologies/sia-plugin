@@ -1,0 +1,226 @@
+---
+name: sia-full-product-qa
+description: Use when the user wants a whole product or app tested end to end with ShipItAnyway — "test this product end to end", "test this app end to end", "complete QA", "full regression", "build the whole test suite", "make sure every button and action is tested". Runs the full pipeline like a senior QA, without "add more" rounds - triage of existing checks, a system model of every app with its cross-app hand-offs, ONE checkpoint with the user, parallel build of every check and flow as drafts proven by two real runs, standard suites and schedules, and a coverage report where every model item has a check, a flow or a stated reason. Not for writing a single check (sia-mcp-website-testing) or for a failed run (sia-mcp-run-debugging).
+---
+
+# Full-product QA from one request
+
+One request ("test this product end to end") runs the whole pipeline, in order:
+triage → model → **one checkpoint** with the user → build → run → suites, schedule and alerts → coverage report.
+The work is done when every model item has a check or flow id, or a stated reason.
+
+This skill orchestrates. The work itself follows the other skills:
+- **sia-system-model**: the model, its `HOF-` hand-offs, `DATA-` test-data plan and check plan with Coverage.
+- **sia-mcp-website-testing**: recording, building drafts (`create_test`, `create_flow`), suites, schedules, alerts.
+- **sia-mcp-run-debugging**: every failed run.
+
+References (read when needed):
+- `references/model-agent-brief.md`: the exact brief for each per-app model sub-agent (phase 1), and its return line.
+- `references/work-package-brief.md`: the exact brief for each build sub-agent, and its return line.
+- `references/coverage-report.md`: the formats of `.sia/triage.md`, `.sia/plan.md` (the checkpoint page) and
+  `.sia/coverage.md`.
+
+## Rules that never bend
+
+- **Never make things up.** Selectors, text and rules come only from what was observed, a document, or the
+  code. Otherwise write `[UNVERIFIED]` and ask (in the final message, not mid-pipeline).
+- **Never put secret values anywhere**: not in steps, files, names or chat. Variable names only.
+- Created data is named `…-{{RUN_ID}}` and deleted in the same check. `retryCount` is 0 for side-effect checks,
+  1–2 for read-only ones.
+- **Never save data on an account the `DATA-` plan did not clear** at the checkpoint.
+- A JSON-built check or flow stays a quarantined `[DRAFT]` until two passing real runs. Never put a `[DRAFT]` in a
+  suite.
+- **Known-bug end state.** A check that fails twice with the same expected evidence of a real site bug is renamed
+  without `[DRAFT] `, **stays `quarantined: true`**, gets Coverage `known bug: BUG-n`, and may go **only** into the
+  app's "Known bugs (expected to fail)" suite.
+- Every SIA file goes under `.sia/`.
+- **Ask once.** The checkpoint (phase 3) is the only stop. After approval, keep going without asking. A missing
+  credential does not stop the pipeline: mark the affected rows `blocked: missing <VAR>`, keep going, and name
+  the variable in the final message (never ask for its value in chat).
+
+## Context discipline
+
+Big products overflow one conversation. Keep the orchestrator's context short:
+- **The orchestrator never reads page snapshots itself.** It reads files under `.sia/` and result lines.
+- The model is built with **one sub-agent per app** (phase 1), each with `references/model-agent-brief.md`,
+  **at most 3 at a time** (their read-only recordings share the same 5 slots).
+- Building uses **one sub-agent per work package** (phase 4), **at most 3 at a time**. The 5 recording slots
+  (`MAX_DRIVEN_SESSIONS`) are shared by every user of the backend; the cap leaves room for others.
+- Debugging uses **one sub-agent per failing check** (phase 5).
+- Build sub-agents return only the result line from `references/work-package-brief.md`:
+  `CHK-id | testId | run1 | run2 | status | blank-text steps | [UNVERIFIED] items`.
+- Sub-agents never start sub-agents of their own.
+- **Hosts without a sub-agent tool** run the packages one after another, with the same briefs, and keep only the
+  result lines afterwards.
+
+## Phases
+
+0. **Orient and triage.**
+   - Run `list_products`, `list_projects`, suites, flows, `list_runs` for the last 30 days, and
+     `find_missing_text`.
+   - Rerun stale **read-only** suites once. Suites that write data wait: they run only after the checkpoint
+     clears their `DATA-` accounts.
+   - Sort each failing or flaky check into one of: fix the check, a known bug, or broken by environment.
+   - Output: `.sia/triage.md`.
+1. **Model.**
+   - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time.
+   - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8–9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8–9).
+2. **Plan.**
+   - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in sia-system-model step 5.
+   - Plan like a QA engineer: every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` gets at least one
+     **positive** and one **negative** row (Kind column), or a negative row with Coverage `n/a: <why>`.
+   - Assign each item to a work package. A package is one app area, or one hand-off group, of at most about 8
+     checks.
+3. **Checkpoint (the only stop).** Show the user a short page containing:
+   - counts per element, and positive / negative checks per app,
+   - Conflicts and Req-only gaps,
+   - the `DATA-` table (which accounts may be written, and what each may do),
+   - the planned suites and schedule,
+   - the work packages.
+
+   The user answers once. Items for accounts the user did not clear become `blocked: needs a writable test account`.
+4. **Build.**
+   - Dispatch one sub-agent per work package, at most 3 at a time.
+     - `MAX_DRIVEN_SESSIONS` (5) is shared by every user of the backend, so the cap leaves room for others.
+     - On a 429 "Too many active recording sessions", an agent waits the `Retry-After` time and tries again. It
+       never fails the package for this.
+   - Each brief contains:
+     - the package's `CHK-` / `FLW-` rows,
+     - the ids for environment, identity and project,
+     - the rules of `sia-mcp-website-testing`.
+   - Each agent explores live with its own `recordingId`, then builds with `create_test` / `create_flow`.
+   - Each agent returns only `CHK-id → test id, last two run ids, status, blank-text list, [UNVERIFIED] list`
+     (format: the pipe line above).
+   - With no sub-agent tool, the packages run one after another in the same way.
+5. **Run.**
+   - Each build agent already took its drafts to two passing runs ("Build from steps (drafts)" in sia-mcp-website-testing).
+   - This phase reruns the full suites once, as a whole, to catch interference between checks (shared data,
+     ordering). The "Known bugs" suite and checks already marked `known bug:` are not rerun.
+   - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure.
+   - If the model records a login or rate limit for the app under test, keep runs under it. SIA itself adds none
+     for runs.
+6. **Organise.** Create the standard suites per app, plus a product suite:
+
+   | Suite | Contents | Schedule |
+   |---|---|---|
+   | `<App> Smoke (P1)` | P1 read-only checks | Nightly |
+   | `<App> Regression (read-only)` | All read-only checks | Nightly |
+   | `<App> Lifecycle (writes data, on demand)` | Side-effect checks | On demand |
+   | `<App> Known bugs (expected to fail)` | Checks for known bugs | On demand |
+   | `<Product> Flows` | Read-only flows | Nightly; on-demand flows are listed only |
+
+   - Schedules are spread at least 30 minutes apart.
+   - Add an alert channel if the user gave one at the checkpoint. If not, list it as a follow-up.
+7. **Report.**
+   - Write `.sia/coverage.md`: every model id with its check or flow id, or a reason, plus pass status.
+   - The pipeline is **done** only when no row is empty.
+   - The final message is short: counts, coverage %, bugs found, blocked items, and questions.
+
+## How to run each phase
+
+Order in practice: 0 → 1 → 2 → 3 → 4 → **suites** (the `create_suite` part of 6) → 5 → schedules and alerts (the
+rest of 6) → 7. Suites exist before the phase-5 rerun, so the rerun runs them as a whole; schedules and alerts
+come after it, so nothing is scheduled while checks are still being fixed.
+
+**Phase 0.** Reuse what exists: environments, identities, suites, passing checks. A passing check that already
+covers a plan row gets that row's Coverage in phase 2, not a new check. A known bug gets a `BUG-n` row in the
+Bugs table of `.sia/triage.md` with the run id as evidence, and its check follows the known-bug end state. In a
+fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
+`.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
+
+**Phase 1.** Give one sub-agent per app the brief in `references/model-agent-brief.md`. Hold at most 3 running;
+start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the `Retry-After`
+time and tries again. Each writes only `.sia/system-model-<app>.md`, with every id prefixed by the app slug, and
+returns one line (path + counts). Then the product pass (the orchestrator, or one sub-agent) merges them into
+`.sia/system-model.md`:
+- if `.sia/system-model.md` already exists, match each element to one already there and keep its id and
+  Coverage; add only new elements, never renumber;
+- add the `HOF-` hand-offs and the `DATA-` test-data plan (every row starts with May write `no`);
+- the merged check plan, with its Coverage cells, lives in `.sia/system-model.md`. From here on that file is the
+  one source for rows and Coverage.
+
+**Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
+missed. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition
+and `HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint. Then
+split into work packages:
+- one app area (a group of screens a role works in) or one hand-off group, at most about 8 checks;
+- flows go into packages of their own, after the packages of the apps they touch;
+- checks that write data are packaged **assuming their `DATA-` account will be cleared**, in packages of their own
+  per account, so the checkpoint answer can drop them cleanly.
+
+**Phase 3.** Write `.sia/plan.md` (format in `references/coverage-report.md`) and show it. It holds the counts,
+Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work packages, and an alert channel
+(optional). Ask in one message for: approval, which `DATA-` accounts may write, how each Conflict is to be
+read, and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
+token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
+- packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
+- Conflict rows → expected result as the user decided; Req-only rows → built, expected to fail. Rows expected
+  to fail are built with `create_test(..., preflight: 'advise')`, so the draft is saved even though a step does
+  not resolve.
+
+After this, do not ask again. A missing credential: mark the rows that need it `blocked: missing <VAR>`, keep
+going, and name the variable in the final message. The user sets its value in the SIA web app (or in a private
+secret prompt, if the host offers one); the value never passes through chat and the agent never receives it.
+
+**Phase 4.** Fill one copy of `references/work-package-brief.md` per package, with rows from
+`.sia/system-model.md`, and dispatch it. Hold at most 3 running; start the next as one returns. Write each result
+line into the Coverage and SIA test id cells of `.sia/system-model.md`:
+- `passed` → the test or flow id;
+- `known bug` → a new `BUG-n` row in the Bugs table of `.sia/triage.md` (the one list of bugs until phase 7
+  copies it into `.sia/coverage.md`), Coverage `known bug: BUG-n`;
+- `blocked` → `blocked: <reason>` (a missing variable as `blocked: missing <VAR>`);
+- `deleted` → `blocked: could not pass in 3 rounds: <reason>`.
+
+A package that returns no line, or a malformed one, is run again once with the same brief.
+
+**Suites (first part of phase 6), right after phase 4.** Per app, `create_suite(projectId, name, testIds)` for
+the suites in the table, from the promoted checks:
+- passed checks go into Smoke (P1 read-only), Regression (all read-only) or Lifecycle (writes data);
+- known-bug checks (quarantined, not `[DRAFT]`) go **only** into "Known bugs (expected to fail)";
+- never a `[DRAFT]`; skip a suite that would be empty (`create_suite` needs at least one check);
+- reuse an existing suite with the same purpose (`update_suite`) instead of a duplicate.
+
+**Flows cannot go in a suite or a schedule over MCP** (`create_suite` takes `testIds`, `create_schedule` takes a
+`suiteId` or `testId`). Do not invent a tool. List the "<Product> Flows" suite and its nightly schedule in
+`.sia/coverage.md` as a follow-up for the web app. Meanwhile run flows with `run_flow` (one per flow);
+`trigger_product_run` runs the product's apps' checks, not flows.
+
+**Phase 5.** Trigger each app's suites once with `trigger_run(environmentId, suiteId)`, **except** the "Known
+bugs (expected to fail)" suite, and each flow with `run_flow`. Follow suite runs with `list_runs` and each flow
+run with `get_run(runId)` (`run_flow` returns the `runId`). Checks whose Coverage is already `known bug: …` are
+expected to fail: skip them. Give each **unexpected** failure (a check or a flow) to a debug sub-agent with: the
+run id, the test or flow id, the plan row, and the rules "fix it from the run evidence (sia-mcp-run-debugging),
+never by guessing; do not start sub-agents; return one line":
+
+```
+CHK-id or FLW-id | testId or flowId | runId | fixed: <new passing runId> | known bug: <one line> | environment: <why>
+```
+
+(one of the three outcomes per line). Map it: `fixed` → Coverage stays the test or flow id; `known bug` → reuse
+the row's existing `BUG-n` if it has one (never add a duplicate), else a new `BUG-n` as in phase 4; set
+`quarantined: true` (the known-bug end state), move it to "Known bugs (expected to fail)" only; `environment` →
+Coverage `blocked: environment: <why>`.
+
+**Phase 6, after the rerun.** `create_schedule` per suite (cron in the user's timezone, at least 30 minutes
+apart; nightly for Smoke and Regression, none for on-demand suites). Alert channel: `create_channel` needs the
+webhook URL or bot token, so create it only if the host offers a secret-entry mechanism that hands the value to
+the tool without it appearing in chat. Otherwise list it as a web-app follow-up with the type and name the user
+gave. Missing permission (`schedules:edit`, `alerts:edit`): say it once, list it as a follow-up, continue.
+
+**Phase 7.** Write `.sia/coverage.md` (`references/coverage-report.md`) from `.sia/system-model.md` and the Bugs
+table of `.sia/triage.md`. If any Coverage cell is empty, the pipeline is not done: go back to the phase that
+owns it. Then send the final message.
+
+## Done rule
+
+`.sia/coverage.md` has no empty Coverage cell, and every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
+has both a positive and a negative row (or a negative with `n/a: <why>`). The final message gives:
+- counts (model items, checks and flows split positive / negative, suites, schedules),
+- coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
+  Coverage cell with the check id but is not covered until a person has passed it, and is listed as a follow-up),
+- bugs found (id, check, one line each),
+- blocked items (with reason), naming every missing variable,
+- follow-ups for the web app (the flows suite and schedule, the alert channel if not created),
+- `[UNVERIFIED]` questions.
+
+Keep it short; the detail is in `.sia/coverage.md`.

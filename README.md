@@ -10,9 +10,14 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     template, extraction guide).
   - `sia-mcp-website-testing`: explore a site and author, harden, run and schedule browser checks, including
     manual and hybrid checks with descriptions for testers, and product flows across apps and logins
-    (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products).
+    (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products,
+    describing existing checks).
   - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace
     (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
+  - `sia-full-product-qa`: test a whole product or app end to end from one request: triage, a model of every app
+    and its hand-offs, one checkpoint with the user, parallel build of every check and flow as drafts proven by
+    two real runs, standard suites and schedules, and a coverage report (references: model-agent brief,
+    work-package brief, coverage report with the `.sia/triage.md`, `.sia/plan.md` and `.sia/coverage.md` formats).
 - **Auto-update** in each harness (see below).
 
 The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main repo). This plugin only connects to it.
@@ -50,7 +55,7 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | --- | --- |
    | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
    | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read) |
-   | `checks:edit` | recording, saving checks, suites, identities, tab tools, `save_value`, `accept_healed_selector` |
+   | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector` |
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |
