@@ -1,7 +1,8 @@
 # Model-agent brief
 
 The exact brief the orchestrator gives each per-app model sub-agent (phase 1). Fill every `<...>`; copy the rest
-word for word. One brief per app.
+word for word. One brief per app. The orchestrator runs at most 3 model agents at a time: their
+read-only recordings share the backend's 5 recording slots.
 
 Hosts without a sub-agent tool: the orchestrator works through the same brief itself, one app after another, and
 keeps only the return lines.
@@ -29,11 +30,15 @@ one line. Nothing else.
    `references/model-template.md`. Do not write or change `.sia/system-model.md` or any other file.
 2. Follow sia-system-model **steps 1–5 only**: scope, extract, reconcile, draw, derive the check plan. Leave every
    Coverage cell empty, except rows already covered by a passing check listed above (put its test id).
+   **Model every screen and capability in depth**: this overrides sia-system-model's advice to keep a large
+   system shallow. List anything you could not reach (a screen, a role, a state) as `[UNVERIFIED]` under "Gaps
+   and questions".
 3. **No user review**: do not ask the user anything. Open questions go in the file's "Gaps and questions"
    (Assumed, Conflict, `[UNVERIFIED]`).
 4. **No SIA writes**: no `update_app`, `update_product`, `create_app`, `create_product`, no environments,
    identities, checks, flows, suites or schedules. A read-only recording to observe pages is allowed: start it
-   with `parallel: true`, pass its `recordingId` on every call, and finish it without saving.
+   with `parallel: true`, pass its `recordingId` on every call, and finish it without saving. On a 429 "Too many
+   active recording sessions", wait the `Retry-After` time and try again; never give up on the app for this.
 5. **No building**: do not write or run checks.
 6. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
    `CAP-<app-slug>-…`, `CHK-<app-slug>-3`, `DATA-<app-slug>-1`, and so on for every element. Hand-offs to other
@@ -54,7 +59,8 @@ One line, nothing else:
 
 The orchestrator, or one sub-agent with this section as its brief, merges the per-app files into
 `.sia/system-model.md`:
-- If `.sia/system-model.md` already exists, extend it and keep its existing ids; never renumber.
+- If `.sia/system-model.md` already exists, extend it: match each element to one already there and keep its id
+  and Coverage; add only new elements; never renumber.
 - Copy each app's sections in, under the app's name. The ids already carry the app slug.
 - Write the `HOF-` hand-offs (from the candidate hand-offs and the code), one `FLW-` row each, and the merged
   `DATA-` test-data plan.

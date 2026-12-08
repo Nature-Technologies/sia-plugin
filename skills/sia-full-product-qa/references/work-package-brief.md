@@ -19,7 +19,7 @@ Build every check and flow below as a ShipItAnyway check or flow that has passed
 ## Rows
 
 <the package's CHK- / FLW- rows, copied from the merged check plan in .sia/system-model.md, with the columns
-ID | Check | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect>
+ID | Check | Kind | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect>
 
 ## Ids
 
@@ -54,16 +54,27 @@ Follow the skill sia-mcp-website-testing. In particular:
    package for this.
 7. **Draft cycle** ("Build from steps (drafts)" in sia-mcp-website-testing): explore with `observe`, write the
    steps, `create_test` (flows: `create_flow` named `[DRAFT] …`, then `update_flow quarantined: true`, `run_flow`).
+   On `saved: false`, read `next`: only a preflight failure means "fix the steps"; a `quarantineError` with
+   `deleted: false` means `delete_test` the returned `testId` before you retry.
    Fix from the run evidence (sia-mcp-run-debugging), never by guessing. **Two passing real runs in a row**, then
    promote (name without `[DRAFT] `, `quarantined: false`). After 3 failed fix rounds, delete it and return status
    `deleted` with the reason. Never add a check to a suite (the orchestrator builds suites; never a `[DRAFT]`).
 8. **expectedResult is required** on every assert, wait and manual step, quoting the page text it checks. If
    nothing was observed to quote, leave it blank and list the step under blank-text steps.
 9. Every check and flow has a `goal` and a `description`; every step a `title` and a `description`.
+9a. **Positive and negative.** Build every row of both kinds. A negative check asserts the refusal the user sees
+    (the message, the control absent, the URL refused, the data unchanged) and its `expectedResult` quotes the
+    message you observed, never an invented one (not observed: blank, listed under blank-text steps, plus an
+    `[UNVERIFIED]` item). A negative that writes data follows the same rules as any other: only with a `DATA-`
+    account this package may write with, names `…-{{RUN_ID}}`, cleanup in the same check, and `retryCount` 0 if
+    it has side effects (1–2 if read-only).
 10. **Known bugs.** A row expected to fail (Req-only, or a Conflict the user decided against the code), or any
-    check that fails twice with the same expected evidence of a real site bug: do not fix it to pass. Rename it
-    without `[DRAFT] `, keep `quarantined: true`, and return status `known bug` with the evidence and both run ids.
-    The orchestrator gives it a `BUG-n` and puts it only in the app's "Known bugs (expected to fail)" suite.
+    check that fails twice with the same expected evidence of a real site bug: do not fix it to pass. Build a row
+    expected to fail with `create_test(..., preflight: 'advise')` so the draft is saved even though a step does not
+    resolve (the preflight runs signed out and without environment values; `advise` is also automatic with an
+    `identityId` or `{{VAR}}` values). Rename it without `[DRAFT] `, keep `quarantined: true`, and return status
+    `known bug` with the evidence and both run ids. The orchestrator gives it a `BUG-n` and puts it only in the
+    app's "Known bugs (expected to fail)" suite.
 11. Stay inside this package's rows. Do not change other checks, suites, schedules or environments.
 12. **Do not start sub-agents.** Do all the work yourself.
 13. Do not ask the user anything. A missing credential: return status `blocked: missing <VAR>` for the rows that

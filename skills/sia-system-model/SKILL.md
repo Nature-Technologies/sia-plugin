@@ -105,22 +105,42 @@ Keep each diagram readable (≤ ~25 nodes). Split by area rather than cram.
 
 ### 5. Derive the check plan
 
-Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, then prune:
+Each `CHK-` covers listed IDs and becomes one SIA check. Derive mechanically, then prune. Plan like a QA
+engineer: **positive and negative checks** (see below the table).
 
 | Model element | Checks |
 |---|---|
-| `CAP-` | Happy path: do it, assert the outcome the user sees. |
+| `CAP-` | Happy path (positive): do it, assert the outcome the user sees. Plus its negative check(s). |
 | Matrix cell *denied* | Denied role: control absent **and** direct URL refused (catches UI-only gating). |
 | `ST-` transition | Reach the source state, trigger, assert the new state is shown. Plus one forbidden-transition check per stateful entity. |
-| `RULE-` | One violating input per rule, assert the message; boundary values as data cases. |
+| `RULE-` | One violating input per rule, assert the message (negative); a valid input just inside the limit (positive); boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
 | `SCR-` | Load + key content check (a heading or value the user sees). |
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
-| Form | Required-field check + cancel-without-saving check. |
-| `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other. |
+| Form | Valid submit (positive) + required-field check + cancel-without-saving check (negatives). |
+| `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other (positive). Plus a negative flow: a refused or cancelled action in the first app does not show up, or is not actionable, in the other. |
 | `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
+
+**Positive and negative.** Every plan row has a **Kind**: `positive` (the action succeeds and the user sees the
+right outcome) or `negative` (the system correctly refuses or handles bad input or state, and the user sees the
+right message). Every `CAP-`, every form, every `RULE-`, every `ST-` transition and every `HOF-` gets **at least
+one positive and at least one negative row**. If a negative truly does not apply, write the negative row anyway
+with Coverage `n/a: <why>`. A happy path alone never covers an element. Derive negatives from:
+- a required field left empty;
+- an invalid format (email, number, date, file type);
+- a boundary just outside the limit (and just inside it as a positive);
+- a duplicate where the value must be unique;
+- a denied role: control absent **and** direct URL refused;
+- a forbidden state transition;
+- a non-existent record, or another tenant's record, opened by URL;
+- cancel or back without saving leaves the data unchanged;
+- a double submit creates one item, not two;
+- an expired or invalid session or link, where the app has one.
+
+The expected result of a negative quotes the exact refusal message that was seen (page, code or document); never
+an invented one. Not observed yet: `[UNVERIFIED]`.
 
 A check that writes data with an account whose `DATA-` row says no write is not run: its Coverage is
 `blocked: needs a writable test account`.

@@ -98,9 +98,11 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
   list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in
   the checks and flows you open with `get_test` / `get_flow` for the task.
 - **Triage first.** When `list_runs` or the project health shows failing or flaky checks, sort each one before
-  adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site (write it in `.sia/triage.md`
-  with the evidence, the run id, and move the check into the app's "Known bugs (expected to fail)" suite), or
-  environment (URL, secret, login). Report the sort.
+  adding new ones: fix the check (`sia-mcp-run-debugging`), known bug in the site, or environment (URL, secret,
+  login). Report the sort. A known bug: write it in `.sia/triage.md` with the evidence and the run id; rename its
+  check without `[DRAFT] ` if needed, keep or set `quarantined: true` (`update_test`), and put it only in the
+  app's "Known bugs (expected to fail)" suite (if that suite does not exist yet, record the move as pending and
+  do it when you create suites).
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
 - Throwaway or exploratory work goes in a sandbox project, not the team's real one.
 
@@ -156,10 +158,19 @@ recording for multi-page discovery; use `create_test` for variants.
    The steps you write go to `create_test`, not into that recording.
 2. Write the steps from the snapshot, each with `title`, `description` and, for asserts, waits and manual steps, an
    `expectedResult` quoting the page text.
-3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, device?, retryCount?)`. It runs a
-   selector preflight; if every step resolves it saves the check as `[DRAFT] <name>`, quarantined, and triggers one run.
-4. A preflight failure (`saved: false`, steps `not_found`, `ambiguous` or `action_failed`) saves nothing: fix the
-   steps from the preflight and call again. Skipped steps do not block.
+3. `create_test(projectId, name, goal, description, url, steps, environmentId, identityId?, device?, retryCount?, preflight?)`.
+   It runs a selector preflight, signed out and without environment values. In `block` mode (the default) it saves
+   only if every step resolves; in `advise` mode it always saves and returns the report. `advise` is automatic when
+   `identityId` is set or the url or steps use `{{VAR}}` (the signed-out preflight cannot see those pages). Pass
+   `preflight: 'advise'` for a check expected to fail (a Req-only row, a known bug). On save it creates
+   `[DRAFT] <name>`, quarantined, and triggers one run. Every result says `preflightMode` (`block` | `advise`).
+4. On `saved: false`, read `next`:
+   - A preflight failure (block mode: steps `not_found`, `ambiguous` or `action_failed`) saves nothing: fix the
+     steps from the preflight and call again. Skipped steps do not block. Only this case means "fix the steps".
+   - `quarantineError` set: the draft could not be quarantined and no run started. If `deleted` is false,
+     `delete_test` the returned `testId` before you retry; then call `create_test` again.
+   In advise mode, read the preflight report anyway: a `not_found` on a signed-out page is expected, elsewhere it
+   is a hint to check the step.
 5. Wait on the returned `runId` with `get_run(runId)` (`list_runs` for several). If `runId` is null (`runError` is
    set), call `trigger_run(environmentId, testId)` yourself; if that is refused for lack of `runs:trigger`, report it
    and leave the draft. The preflight checks selectors only. It skips waits, URL / title /
@@ -198,6 +209,10 @@ A check is done when:
       `manual` steps with a title, description and expected result, which makes the check HYBRID or MANUAL
       (see `references/manual-and-hybrid.md`).
 - [ ] It passes twice in a row (automated checks; a HYBRID check needs a person at each manual step).
+- [ ] A capability is not covered by a happy path alone: pair each positive check with its negative check(s)
+      (empty required field, invalid input, a limit just outside, a denied role, a forbidden state, cancel
+      without saving). A negative's `expectedResult` quotes the refusal message seen; see step 5 of
+      sia-system-model.
 
 ### 5. Run and confirm
 

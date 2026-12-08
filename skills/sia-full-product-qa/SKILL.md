@@ -42,7 +42,8 @@ References (read when needed):
 
 Big products overflow one conversation. Keep the orchestrator's context short:
 - **The orchestrator never reads page snapshots itself.** It reads files under `.sia/` and result lines.
-- The model is built with **one sub-agent per app** (phase 1), each with `references/model-agent-brief.md`.
+- The model is built with **one sub-agent per app** (phase 1), each with `references/model-agent-brief.md`,
+  **at most 3 at a time** (their read-only recordings share the same 5 slots).
 - Building uses **one sub-agent per work package** (phase 4), **at most 3 at a time**. The 5 recording slots
   (`MAX_DRIVEN_SESSIONS`) are shared by every user of the backend; the cap leaves room for others.
 - Debugging uses **one sub-agent per failing check** (phase 5).
@@ -57,18 +58,21 @@ Big products overflow one conversation. Keep the orchestrator's context short:
 0. **Orient and triage.**
    - Run `list_products`, `list_projects`, suites, flows, `list_runs` for the last 30 days, and
      `find_missing_text`.
-   - Rerun stale suites once.
+   - Rerun stale **read-only** suites once. Suites that write data wait: they run only after the checkpoint
+     clears their `DATA-` accounts.
    - Sort each failing or flaky check into one of: fix the check, a known bug, or broken by environment.
    - Output: `.sia/triage.md`.
 1. **Model.**
-   - Run `sia-system-model` on every app, in parallel, one sub-agent per app.
+   - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time.
    - Then a product pass that lists hand-offs (`HOF-`, see 2.2) and writes the test-data plan (`DATA-`, see 2.2).
 2. **Plan.**
    - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in 2.3.
+   - Plan like a QA engineer: every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` gets at least one
+     **positive** and one **negative** row (Kind column), or a negative row with Coverage `n/a: <why>`.
    - Assign each item to a work package. A package is one app area, or one hand-off group, of at most about 8
      checks.
 3. **Checkpoint (the only stop).** Show the user a short page containing:
-   - counts per element,
+   - counts per element, and positive / negative checks per app,
    - Conflicts and Req-only gaps,
    - the `DATA-` table (which accounts may be written, and what each may do),
    - the planned suites and schedule,
@@ -91,8 +95,8 @@ Big products overflow one conversation. Keep the orchestrator's context short:
 5. **Run.**
    - Each build agent already took its drafts to two passing runs (1.4).
    - This phase reruns the full suites once, as a whole, to catch interference between checks (shared data,
-     ordering).
-   - Remaining failures go to `sia-mcp-run-debugging`, again one sub-agent per failing check.
+     ordering). The "Known bugs" suite and checks already marked `known bug:` are not rerun.
+   - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure.
    - If the model records a login or rate limit for the app under test, keep runs under it. SIA itself adds none
      for runs.
 6. **Organise.** Create the standard suites per app, plus a product suite:
@@ -123,19 +127,25 @@ come after it, so nothing is scheduled while checks are still being fixed.
 
 **Phase 0.** Reuse what exists: environments, identities, suites, passing checks. A passing check that already
 covers a plan row gets that row's Coverage in phase 2, not a new check. A known bug gets a `BUG-n` row in the
-Bugs table of `.sia/triage.md` with the run id as evidence, and its check follows the known-bug end state.
-Format: `references/coverage-report.md`.
+Bugs table of `.sia/triage.md` with the run id as evidence, and its check follows the known-bug end state. In a
+fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
+`.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
 
-**Phase 1.** Give one sub-agent per app the brief in `references/model-agent-brief.md`. Each writes only
-`.sia/system-model-<app>.md`, with every id prefixed by the app slug, and returns one line (path + counts). Then
-the product pass (the orchestrator, or one sub-agent) merges them into `.sia/system-model.md`:
-- if `.sia/system-model.md` already exists, extend it and keep its existing ids;
+**Phase 1.** Give one sub-agent per app the brief in `references/model-agent-brief.md`. Hold at most 3 running;
+start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the `Retry-After`
+time and tries again. Each writes only `.sia/system-model-<app>.md`, with every id prefixed by the app slug, and
+returns one line (path + counts). Then the product pass (the orchestrator, or one sub-agent) merges them into
+`.sia/system-model.md`:
+- if `.sia/system-model.md` already exists, match each element to one already there and keep its id and
+  Coverage; add only new elements, never renumber;
 - add the `HOF-` hand-offs and the `DATA-` test-data plan (every row starts with May write `no`);
 - the merged check plan, with its Coverage cells, lives in `.sia/system-model.md`. From here on that file is the
   one source for rows and Coverage.
 
 **Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
-missed. Then split into work packages:
+missed. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition
+and `HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint. Then
+split into work packages:
 - one app area (a group of screens a role works in) or one hand-off group, at most about 8 checks;
 - flows go into packages of their own, after the packages of the apps they touch;
 - checks that write data are packaged **assuming their `DATA-` account will be cleared**, in packages of their own
@@ -147,11 +157,13 @@ Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work p
 read, and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
 token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
 - packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
-- Conflict rows → expected result as the user decided; Req-only rows → built, expected to fail.
+- Conflict rows → expected result as the user decided; Req-only rows → built, expected to fail. Rows expected
+  to fail are built with `create_test(..., preflight: 'advise')`, so the draft is saved even though a step does
+  not resolve.
 
 After this, do not ask again. A missing credential: mark the rows that need it `blocked: missing <VAR>`, keep
-going, and name the variable in the final message (the user sets it with `set_environment_variables` or in the
-web app).
+going, and name the variable in the final message. The user sets its value in the SIA web app (or in a private
+secret prompt, if the host offers one); the value never passes through chat and the agent never receives it.
 
 **Phase 4.** Fill one copy of `references/work-package-brief.md` per package, with rows from
 `.sia/system-model.md`, and dispatch it. Hold at most 3 running; start the next as one returns. Write each result
@@ -176,18 +188,21 @@ the suites in the table, from the promoted checks:
 `.sia/coverage.md` as a follow-up for the web app. Meanwhile run flows with `run_flow` (one per flow);
 `trigger_product_run` runs the product's apps' checks, not flows.
 
-**Phase 5.** Trigger each app's suites once with `trigger_run(environmentId, suiteId)`, and each flow with
-`run_flow`; poll with `list_runs`. Give each failing check to a debug sub-agent with: the run id, the test id, the
-plan row, and the rules "fix the check from the run evidence (sia-mcp-run-debugging), never by guessing; do not
-start sub-agents; return one line":
+**Phase 5.** Trigger each app's suites once with `trigger_run(environmentId, suiteId)`, **except** the "Known
+bugs (expected to fail)" suite, and each flow with `run_flow`. Follow suite runs with `list_runs` and each flow
+run with `get_run(runId)` (`run_flow` returns the `runId`). Checks whose Coverage is already `known bug: …` are
+expected to fail: skip them. Give each **unexpected** failure (a check or a flow) to a debug sub-agent with: the
+run id, the test or flow id, the plan row, and the rules "fix it from the run evidence (sia-mcp-run-debugging),
+never by guessing; do not start sub-agents; return one line":
 
 ```
-CHK-id | testId | runId | fixed: <new passing runId> | known bug: <one line> | environment: <why>
+CHK-id or FLW-id | testId or flowId | runId | fixed: <new passing runId> | known bug: <one line> | environment: <why>
 ```
 
-(one of the three outcomes per line). Map it: `fixed` → Coverage stays the test id; `known bug` → `BUG-n` as in
-phase 4, set `quarantined: true` (the known-bug end state), move it to "Known bugs (expected to fail)" only;
-`environment` → Coverage `blocked: environment: <why>`.
+(one of the three outcomes per line). Map it: `fixed` → Coverage stays the test or flow id; `known bug` → reuse
+the row's existing `BUG-n` if it has one (never add a duplicate), else a new `BUG-n` as in phase 4; set
+`quarantined: true` (the known-bug end state), move it to "Known bugs (expected to fail)" only; `environment` →
+Coverage `blocked: environment: <why>`.
 
 **Phase 6, after the rerun.** `create_schedule` per suite (cron in the user's timezone, at least 30 minutes
 apart; nightly for Smoke and Regression, none for on-demand suites). Alert channel: `create_channel` needs the
@@ -201,8 +216,9 @@ owns it. Then send the final message.
 
 ## Done rule
 
-`.sia/coverage.md` has no empty Coverage cell. The final message gives:
-- counts (model items, checks, flows, suites, schedules),
+`.sia/coverage.md` has no empty Coverage cell, and every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
+has both a positive and a negative row (or a negative with `n/a: <why>`). The final message gives:
+- counts (model items, checks and flows split positive / negative, suites, schedules),
 - coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`),
 - bugs found (id, check, one line each),
 - blocked items (with reason), naming every missing variable,

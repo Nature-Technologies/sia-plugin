@@ -8,7 +8,7 @@ Ids (`CHK-`, `FLW-`, `HOF-`, `DATA-`, `BUG-`, `WP-`) stay stable across reruns: 
 ````markdown
 # Triage: <product>
 
-Date: <YYYY-MM-DD> · Runs read: last 30 days · Stale suites rerun: <suite names + run ids, or "none">
+Date: <YYYY-MM-DD> · Runs read: last 30 days · Stale read-only suites rerun: <suite names + run ids, or "none"> (write suites wait for the checkpoint)
 
 ## What exists
 
@@ -21,7 +21,7 @@ Date: <YYYY-MM-DD> · Runs read: last 30 days · Stale suites rerun: <suite name
 | Check (id) | Last runs | Sort | Evidence | Action |
 |---|---|---|---|---|
 | <name> (<testId>) | 901 failed, 877 passed | fix the check | step 4 selector not found (run 901) | debug in phase 5 |
-| <name> (<testId>) | 902 failed, 880 failed | known bug BUG-1 | "Error 500" on Save (run 902, screenshot) | moved to Known bugs suite |
+| <name> (<testId>) | 902 failed, 880 failed | known bug BUG-1 | "Error 500" on Save (run 902, screenshot) | pending: rename without `[DRAFT] ` if needed, keep quarantined, move to Known bugs suite (done in the suites step) |
 | <name> (<testId>) | 903 failed | environment | BASE_URL points at a removed host | variable named for the user |
 
 Sort is one of: `fix the check`, `known bug BUG-n`, `environment`.
@@ -49,10 +49,13 @@ the build runs without further questions.
 
 ## Counts
 
-| App | ROLE | SCR | CAP | ST | RULE | EXT | HOF | CHK | FLW | Already covered (phase 0) |
+| App | ROLE | SCR | CAP | ST | RULE | EXT | HOF | CHK (positive / negative) | FLW (positive / negative) | Already covered (phase 0) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| <app> | 4 | 18 | 31 | 9 | 14 | 2 | – | 96 | – | 12 |
-| Product | – | – | – | – | – | – | 5 | – | 5 | 0 |
+| <app> | 4 | 18 | 31 | 9 | 14 | 2 | – | 96 (51 / 45) | – | 12 |
+| Product | – | – | – | – | – | – | 5 | – | 9 (5 / 4) | 0 |
+
+Every CAP, form, RULE, ST transition and HOF has a positive and a negative check, or a negative marked
+`n/a: <why>`.
 
 ## Conflicts and Req-only gaps
 
@@ -113,7 +116,9 @@ Date: <YYYY-MM-DD> · Plan approved: <date> · Model: .sia/system-model.md
 
 ## Summary
 
-- Model items: <n> (n/a: <n>) · Checks: <n> · Flows: <n> · Suites: <n> · Schedules: <n>
+- Model items: <n> (n/a: <n>) · Checks: <n> (positive <n> / negative <n>) · Flows: <n> (positive <n> /
+  negative <n>) · Suites: <n> · Schedules: <n>
+- Elements with both a positive and a negative (CAP, form, RULE, ST, HOF): <n> / <n>
 - Coverage: <covered> / <all non-n/a items> = <x>%
 - Bugs found: <n> · Blocked: <n> · Questions: <n>
 
@@ -121,13 +126,17 @@ Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are n
 
 ## Items
 
-| Model id | Element | App | Covered by (CHK/FLW) | Coverage | Last run | Status |
-|---|---|---|---|---|---|---|
-| CAP-order-cancel | Customer cancels a pending order | Storefront | CHK-1 | 4f1c…e2 | 884 | passed |
-| ST-order-cancel-paid | Paid order has no Cancel | Storefront | CHK-2 | known bug: BUG-2 | 886 | failed (expected) |
-| HOF-1 | Order placed shows in Back office | Product | FLW-1 | 0c2d…5b | 893 | passed |
-| CAP-order-refund | Admin refunds a paid order | Back office | CHK-5 | blocked: needs a writable test account | – | – |
-| REQ-9 | Page loads under 2 s | – | – | n/a: not end-user testable; use a load test | – | – |
+One line per plan row (a model id has several: at least one positive and one negative).
+
+| Model id | Element | App | Covered by (CHK/FLW) | Kind | Coverage | Last run | Status |
+|---|---|---|---|---|---|---|---|
+| CAP-order-cancel | Customer cancels a pending order | Storefront | CHK-1 | positive | 4f1c…e2 | 884 | passed |
+| CAP-order-cancel | Paid order has no Cancel | Storefront | CHK-2 | negative | known bug: BUG-2 | 886 | failed (expected) |
+| HOF-1 | Order placed shows in Back office | Product | FLW-1 | positive | 0c2d…5b | 893 | passed |
+| HOF-1 | Cancelled order can't be shipped in Back office | Product | FLW-2 | negative | 5e9a…10 | 895 | passed |
+| CAP-order-refund | Admin refunds a paid order | Back office | CHK-5 | positive | blocked: needs a writable test account | – | – |
+| CAP-report-view | Admin views the sales report (negative) | Back office | CHK-9 | negative | n/a: read-only page with no input or state to refuse; role denial is CHK-10 | – | – |
+| REQ-9 | Page loads under 2 s | – | – | – | n/a: not end-user testable; use a load test | – | – |
 
 Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, or `n/a: <why>`. Never empty.
 Common blocked reasons: `needs a writable test account`, `missing <VAR>`, `environment: <why>`,
@@ -159,7 +168,8 @@ Alert channel: <name (id); or "follow-up: create <type> channel <name> in the we
 |---|---|
 | `<Product> Flows` suite with FLW-… and its nightly schedule | `create_suite` takes check ids only; `create_schedule` takes a suite or check |
 | Alert channel <type> <name> | its webhook URL or bot token must not pass through chat |
-| Variable <VAR> | missing credential; rows blocked: … |
+| Variable <VAR> | missing credential; rows blocked: … (set it in the web app; never in chat) |
+| `## Purpose` paragraphs of `.sia/system-model.md` (per product and app) | not written to SIA in full-product mode (sia-system-model step 6 is skipped); add them to each app and product description in the web app, or run sia-system-model step 6 |
 
 ## Text left blank
 

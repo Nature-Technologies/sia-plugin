@@ -146,14 +146,21 @@ Needs from SIA:
 - Suites: smoke (P1), regression (all)
 - Not checkable here: <e.g. two users editing at once; native mobile app>
 
-| ID | Check | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | Coverage | SIA test id |
-|---|---|---|---|---|---|---|---|---|---|
-| CHK-1 | Customer cancels a pending order | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
-| CHK-2 | Paid order has no Cancel | ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
-| CHK-3 | Outsider can't open another tenant's order | matrix outsider | outsider | — | direct URL | P1 | pass | | |
-| CHK-4 | Quantity above 10 refused | RULE-qty-max | customer | cases: 10, 11 | data cases | P2 | pass | | |
-| FLW-1 | Order placed in Storefront shows in Back office | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
-| CHK-5 | Admin refunds a paid order | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
+| ID | Check | Kind | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | Coverage | SIA test id |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CHK-1 | Customer cancels a pending order | positive | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
+| CHK-2 | Paid order has no Cancel | negative | CAP-order-cancel, ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
+| CHK-3 | Outsider can't open another tenant's order | negative | matrix outsider | outsider | — | direct URL | P1 | pass | | |
+| CHK-4 | Quantity above 10 refused with the limit message | negative | RULE-qty-max | customer | case: 11 | data cases | P2 | pass | | |
+| CHK-6 | Quantity of exactly 10 is accepted | positive | RULE-qty-max | customer | case: 10 | data cases | P2 | pass | | |
+| FLW-1 | Order placed in Storefront shows in Back office | positive | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
+| FLW-2 | Order cancelled in Storefront can't be shipped in Back office | negative | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P2 | pass | | |
+| CHK-5 | Admin refunds a paid order | positive | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
+| CHK-7 | Refund above the paid amount refused | negative | CAP-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P2 | pass | blocked: needs a writable test account | |
+
+Kind is `positive` or `negative`. Every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` has at least one row
+of each kind; a negative that truly does not apply is still a row, with Coverage `n/a: <why>`. A negative's
+expected result quotes the refusal message seen (never invented), or is `[UNVERIFIED]`.
 
 Coverage is a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`, `n/a: <why not end-user testable>`.
 An empty cell means not done.
