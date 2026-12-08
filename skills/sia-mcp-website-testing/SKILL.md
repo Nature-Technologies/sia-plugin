@@ -38,9 +38,9 @@ not options:
 | When | You do, in the same call |
 |---|---|
 | Create a check or flow (`save_test`, `save_flow`, `create_flow`) | `goal` (what it proves) and `description` (what it does). Both are required |
-| Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, tab tools, `switch_session`) | `title` (required) and a `description` |
+| Record any step (`click`, `type`, `select`, `upload`, `assert`, `wait`, `navigate`, `save_value`, tab tools, `switch_session`) | `title` (required) and a `description` |
 | Edit an existing check or flow for any reason (fix, heal, add a step) | Fill its empty goal, description and step text in the same `update_test` / `update_flow`: still one version |
-| Start work in an app or product | `find_missing_text`; fill the gaps as part of the job (`references/describe-existing.md`) and say so in the report |
+| Start work in an app or product | `find_missing_text`; fill the gaps in what the task touches, plus up to 10 other items, and report the rest (`references/describe-existing.md`) |
 | Create an app or product (`create_app`, `create_product`) | Its `description`, from the system model. No model yet: run the light pass of **sia-system-model** first |
 
 Titles are a verb plus the thing, in the user's words, not the selector's:
@@ -92,7 +92,9 @@ flow: start with `list_organizations` / `list_products` and follow `references/f
 - `list_projects` → project id. `list_environments(projectId)` → environment ids and **variable keys**
   (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`, `list_fixtures`.
 - Then `find_missing_text(projectId | productId)`, with those ids: it lists what lacks a goal, description or
-  title. Gaps are yours to fill (`references/describe-existing.md`).
+  title. Gaps are yours to fill (`references/describe-existing.md`). If `find_missing_text` is not in your tool
+  list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in
+  the checks and flows you open with `get_test` / `get_flow` for the task.
 - Read an existing similar check with `get_test` before writing a new one: reuse its selectors and login.
 - Throwaway or exploratory work goes in a sandbox project, not the team's real one.
 

@@ -20,8 +20,10 @@ the tool's schema, trust the schema.
 
 ## Recording (one live browser session per MCP connection)
 
-Every recording tool below also takes `title` (**required**, plain words: "Click Sign in") and `description`
-(write one). A call without a title is refused.
+The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `assert`, `wait`, `switch_to_new_tab`,
+`switch_to_tab`, `close_tab`, `save_value`, and `switch_session` in a flow) also take `title`
+(**required**, plain words: "Click Sign in") and `description` (write one). A call without a title is refused.
+`start_recording`, `observe`, `finish_recording`, `validate_test` and `save_test` take no step title.
 
 | Tool | Parameters | Notes |
 |---|---|---|

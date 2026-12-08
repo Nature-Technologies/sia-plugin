@@ -3,6 +3,13 @@
 Run this pass whenever you start work in an app or product, and when the user asks to "describe", "document" or
 "make readable" what exists. It needs no prompt: gaps you find are yours to fill, and you say so in the report.
 
+**How much.** On a task about something else, fill the items the task touches plus at most 10 others, then list
+the rest in the report and offer to continue: each save makes a new version of someone's check, and the real task
+comes first. When the user asked for this pass ("describe everything"), there is no limit.
+
+**No `find_missing_text`?** (a token without `checks:read`, or a server older than this skill): skip the scan and
+fill gaps only in the checks and flows you open with `get_test` / `get_flow` for the task.
+
 ## The pass
 
 1. **Scan.** `find_missing_text(projectId)` for an app, `find_missing_text(productId)` for a product (its flows
