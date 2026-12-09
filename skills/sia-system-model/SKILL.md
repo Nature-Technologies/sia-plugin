@@ -71,7 +71,7 @@ safe crawler instead of clicking around (details: `references/extraction-guide.m
 1. Crawl once per role identity, **signed out first** (no `identityId`), then one `crawl_app(projectId, identityId)`
    per role. A crawl blocks every data change, so it is safe on any environment.
 2. Poll `get_crawl(crawlId)` until the status is `COMPLETED`, `PARTIAL`, `FAILED` or `CANCELLED` (it can take minutes).
-3. Take screens (`SCR-`) and controls from `list_ui_elements(projectId, identityId?)`, page by page. Every element
+3. Take screens (`SCR-`) and controls from `list_ui_elements(projectId, environmentId?, identityId?)` (the same `environmentId` and `identityId` as the crawl: each pair is its own inventory), page by page. Every element
    goes under its screen with source `crawl:<crawlId>`; its `revealLabel` is the nav path.
 4. An element present for one identity and absent for another is a role difference: it fills the role × capability matrix.
 5. Use `observe` only to understand what an element does, not to find it.

@@ -84,8 +84,8 @@ whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
 | Tool | Parameters | Notes |
 |---|---|---|
 | `crawl_app` | `projectId, environmentId?, identityId?, startUrl?, limits?, include?, exclude?, origins?, allowPosts?, denyClicks?` | `checks:edit`. Starts a server-side crawl as one login (none = signed out); returns `{ crawlId, status }`. Every write is blocked. Takes minutes: poll `get_crawl`. One active crawl per app and scope (a second answers 409 with the running `crawlId`). `allowPosts`: named read-only endpoints only, with the user's OK. Settings are kept for the next crawl. "Not enabled" → use `observe` |
-| `get_crawl` | `crawlId` | `checks:read`. Status, counts, stop reason, first 20 errors, screens (degraded ones list the POSTs they needed), resources (`ops`, `hasDelete`), `hint` when a screen is degraded. Never the element list |
-| `list_ui_elements` | `projectId, environmentId?, identityId?, screen?, kind?, risk?, q?, includeGone?, cursor?, limit?` | `checks:read`. Compact rows: `fingerprint, screen, kind, role, name, risk, revealLabel, selector`, plus `blocked` requests for writes. Pages with `nextCursor` |
+| `get_crawl` | `crawlId` | `checks:read`. Status, counts, stop reason, first 20 errors, screens (degraded ones list the POSTs they needed), resources (`resource`, `creates`, `updates`, `deletes`, `hasDelete`), `hint` when a screen is degraded. Never the element list |
+| `list_ui_elements` | `projectId, environmentId?, identityId?, screen?, kind?, risk?, q?, includeGone?, cursor?, limit?` | `checks:read`. Compact rows: `fingerprint, screen, kind, role, name, risk, revealLabel, selector`, plus `blocked` requests for writes. Pages with `nextCursor`. Pass the same `environmentId`/`identityId` as the crawl: each pair is its own inventory |
 
 ## Running
 

@@ -111,16 +111,16 @@ every POST/PUT/PATCH/DELETE, GraphQL mutation and WebSocket message is blocked a
    (`list_identities`). Pass `environmentId` when the start URL uses `{{VAR}}` values. One crawl per scope runs at a time.
 2. Poll `get_crawl(crawlId)` until it finishes. `PARTIAL` means a limit stopped it: the screens it reached are
    still good; crawl again with higher `limits` only if a screen you need is missing.
-3. Read `list_ui_elements(projectId, identityId?)` (filters: `screen`, `kind`, `risk`, `q`; follow `nextCursor`).
+3. Read `list_ui_elements(projectId, environmentId?, identityId?)` with the same `environmentId` and `identityId` you crawled with (each pair is its own inventory) (filters: `screen`, `kind`, `risk`, `q`; follow `nextCursor`).
    Each row gives screen, kind, role, name, risk (`read` / `write` / `destructive` / `external`), `revealLabel`
-   (how to reach it, e.g. `SCR /orders → row 1 "⋮" → "Delete"`) and a selector.
+   (how to reach it, e.g. `SCR /orders → row 1 ⋮ → "Delete"`) and a selector.
 4. Map rows to the model:
    - screens (route patterns) → `SCR-`; the `revealLabel` gives the nav path;
    - buttons, menu items and links → candidate `CAP-`s (a `write`/`destructive` row is a capability that changes data;
      its `blocked` request names the endpoint);
    - inputs on a form → fields and `RULE-` candidates (submit nothing; messages still come from `observe` or code);
    - the same element present for one identity and absent for another → a matrix cell (allowed / denied).
-5. Resources in `get_crawl` (`/api/orders` with `ops` and `hasDelete`) tell which data a check can clean up.
+5. Resources in `get_crawl` (e.g. `order` with its `creates`, `updates` and `deletes` requests and `hasDelete`) tell which data a check can clean up.
    `hasDelete: false` means a creating check would leave data behind: plan it as blocked until a write-enabled
    environment exists and the user agrees.
 6. `hint` in `get_crawl`: some screens load their data by POST and look empty in safe mode. Show the user the
