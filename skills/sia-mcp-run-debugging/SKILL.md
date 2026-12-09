@@ -36,7 +36,7 @@ References:
 | `cancelledBy`, `timedOut`, `activeMs`, `suspendedMs` | Who cancelled it; whether it hit the time limit |
 | `trace` | `{available, downloadUrl, viewerUrl}` or `{available:false, reason}`; `traceSegments` for resumed runs |
 | `environment` | The environment used: `variableKeys` only, never values |
-| `viewport` | Screen size of this run `{name,label,width,height,isMobile}`; null = base without a device. A check with extra sizes has one run per size: compare them |
+| `viewport` | Screen size of this run `{name,label,width,height,isMobile}`; null = base without a device. A check with extra sizes has one run per size per data case: compare runs with the same `dataCaseName` |
 | `dataCaseName`, `dataCaseVariables`, `batchId` | The data case used (secrets masked) and its batch |
 
 The first failed entry in `stepResults` is the one to explain. Steps after it never ran.
