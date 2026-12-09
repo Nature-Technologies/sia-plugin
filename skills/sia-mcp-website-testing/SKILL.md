@@ -254,3 +254,24 @@ The same applies if one returns "This needs the project:manage permission on you
 (or `products:manage`). Checks and flows do not need these tools. Do not retry, and do not work around it.
 That message appears only when the token really lacks the scope; any other `403` (e.g. no role in that app or
 product) comes back as the server sent it: tell the user which place refused you.
+
+## Screen sizes
+
+A check runs at one size: its `device`, or the default browser. To also cover other sizes, set
+`extraViewports` on `create_test` / `update_test` (up to 9; `null` clears). Each entry is a device preset name or
+a custom `{name, width, height, isMobile?, hasTouch?, deviceScaleFactor?}`. Names must differ from the base device
+and from each other; `Default` is reserved.
+
+- Use extras only where the layout changes what the user does: a hamburger menu on mobile, a table that
+  collapses into cards, a touch-only control. Don't add sizes for pages that just reflow.
+- The base run stays the normal run. Each extra adds one run per data case, one after another in one batch.
+  Over 100 runs per check per trigger the trigger is refused (a suite skips that check and says why).
+- Every size runs the same steps. Extras fit steps that work at every size (a responsive page whose controls
+  stay the same). Where the steps differ, write one check per layout with its own `device` (a preset name; custom sizes exist only as extras): the menu is visible on
+  desktop; on mobile the hamburger is visible and opens it. Never loosen a selector so it matches both.
+- `create_test` preflight runs at the base and every extra. In block mode it refuses and names the failing screen
+  size. When several runs start it returns `runIds`, base first.
+- `trigger_run(viewport=...)` runs one check once at one size (not saved, not with a suite). `start_recording`
+  also takes `viewport` to explore at that size.
+- Manual and hybrid checks: each screen size is its own to-do. Saved logins are captured at the base and shared
+  by all sizes.

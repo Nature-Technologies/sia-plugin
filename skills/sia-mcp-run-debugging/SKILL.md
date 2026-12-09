@@ -36,6 +36,7 @@ References:
 | `cancelledBy`, `timedOut`, `activeMs`, `suspendedMs` | Who cancelled it; whether it hit the time limit |
 | `trace` | `{available, downloadUrl, viewerUrl}` or `{available:false, reason}`; `traceSegments` for resumed runs |
 | `environment` | The environment used: `variableKeys` only, never values |
+| `viewport` | Screen size of this run `{name,label,width,height,isMobile}`; null = base without a device. A check with extra sizes has one run per size: compare them |
 | `dataCaseName`, `dataCaseVariables`, `batchId` | The data case used (secrets masked) and its batch |
 
 The first failed entry in `stepResults` is the one to explain. Steps after it never ran.
@@ -51,6 +52,8 @@ The first failed entry in `stepResults` is the one to explain. Steps after it ne
      report it, don't paper over it in the check.
    - **Environment/data**: wrong `BASE_URL`, missing variable, expired credentials, leftover data from an
      earlier failed run, a locked account.
+   - **Screen-size difference**: the error ends `(at <viewport label>)` (the run's screen size). If the
+     check's other sizes passed (`get_run` → `viewport` on each run of the batch), it is usually a layout difference (hidden menu, hamburger, collapsed table), not a broken selector. See below.
    - **Platform/load**: rate limits (429 on login), pool saturation (long PENDING), worker stall. Rerun alone
      before changing anything.
 4. When the screenshot isn't enough, **open the trace** (`references/artifacts.md`): network status per
@@ -75,6 +78,15 @@ finish_recording()                         # discard: nothing is saved unless yo
 - Identity problems: fix the login check or probe, then `invalidate_identity(identityId)`.
 - Leftover data from a failed create/delete check: delete it before rerunning.
 - **Rerun** with `trigger_run` and confirm PASSED. For a flake, run it 3× and require 3/3.
+
+## Failed at one screen size
+
+If a message ends `(at <viewport label>)` and the other sizes passed, don't weaken the selector. Reproduce at that
+size: `start_recording(..., viewport=<that size>)`, `observe`, find what the layout does differently. Every size runs the
+same steps, so if the steps must differ there (open the hamburger first; assert the card, not the table row), move
+a preset size to its own check with that `device` and drop it from `extraViewports`. A custom size cannot be a
+check's `device`: keep it as an extra and make the steps work there, or use the nearest preset. Filter with
+`list_runs(viewport=<name>)`; `Default` means runs at the default browser size.
 
 ## Flaky checks
 

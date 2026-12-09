@@ -19,6 +19,14 @@ Messages as they appear in `get_run` (`error` and `stepResults[].error`). `N` is
 | `<action> failed for step N. Match <n> of <sel>. …` | `nth` is out of range or that match is not actionable | Fewer matches than expected: check the screenshot, adjust `nth` |
 | `Unsafe locator rejected: "…"` | Selector outside the allowed grammar (chained calls, JS) | Rewrite with a single `page.getBy…`/`page.locator` call |
 
+## Screen sizes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Any message ending `(at <viewport label>)` | Failed at that screen size (`get_run` → `viewport`). Check whether the other sizes in the batch passed | If they did, usually a layout difference: hidden menu, hamburger, collapsed table. Record at that size (`start_recording viewport=…`). If the steps must differ there, move a preset size to its own check with that `device` (remove it from `extraViewports`); a custom size cannot be a `device`, so make the steps work there or use the nearest preset. Don't loosen the selector |
+| `The target element is not visible.` at one size only | Control hidden or moved into a menu at that width | Open the menu first at that size |
+| Trigger refused over 100 runs / suite skips a check with a reason | Base + extra sizes × data cases exceeds 100 per check | Drop sizes or data cases |
+
 ## Assertions and waits
 
 | Message (pattern) | Cause | Fix |
