@@ -271,7 +271,7 @@ and from each other; `Default` is reserved.
   desktop; on mobile the hamburger is visible and opens it. Never loosen a selector so it matches both.
 - `create_test` preflight runs at the base and every extra. In block mode it refuses and names the failing screen
   size. When several runs start it returns `runIds`, base first.
-- `trigger_run(viewport=...)` runs one check once at one size (not saved, not with a suite). `start_recording`
+- `trigger_run(viewport=...)` runs one check at only that size, one run per enabled data case (not saved, not with a suite). `start_recording`
   also takes `viewport` to explore at that size.
 - Manual and hybrid checks: each screen size is its own to-do. Saved logins are captured at the base and shared
   by all sizes.

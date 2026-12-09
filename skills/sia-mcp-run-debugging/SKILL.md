@@ -52,7 +52,7 @@ The first failed entry in `stepResults` is the one to explain. Steps after it ne
      report it, don't paper over it in the check.
    - **Environment/data**: wrong `BASE_URL`, missing variable, expired credentials, leftover data from an
      earlier failed run, a locked account.
-   - **Screen-size difference**: the error ends `(at <viewport label>)` (the run's screen size). If the
+   - **Screen-size difference**: the error ends `(at <viewport label>)`, e.g. `(at iPhone 15 · 393×852)` (the run's screen size). If the
      check's other sizes passed (`get_run` → `viewport` on each run of the batch), it is usually a layout difference (hidden menu, hamburger, collapsed table), not a broken selector. See below.
    - **Platform/load**: rate limits (429 on login), pool saturation (long PENDING), worker stall. Rerun alone
      before changing anything.

@@ -83,7 +83,7 @@ whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `trigger_run` | `environmentId, testId \| suiteId, identityId?, viewport?, ci?{repo, sha, ref?, prNumber?, runUrl?}` | `viewport` (preset or custom) runs the check once at that size, not saved, not with a suite; the answer lists `runIds`. `ci` links runs to a commit; suite runs post a GitHub status when the project has a token |
+| `trigger_run` | `environmentId, testId \| suiteId, identityId?, viewport?, ci?{repo, sha, ref?, prNumber?, runUrl?}` | `viewport` (preset or custom) runs the check at only that size, one run per enabled data case, not saved, not with a suite; the answer lists `runIds`. `ci` links runs to a commit; suite runs post a GitHub status when the project has a token |
 | `list_runs` | `projectId, viewport?, status?, trigger?, since?, testId?, limit?, cursor?` | status: PENDING, RUNNING, SUSPENDED, PASSED, FAILED, ERROR, CANCELLED; `viewport=<name>` or `Default` filters by screen size |
 | `get_run` | `runId` | Full evidence; see the debugging skill. `viewport` is `{name,label,width,height,isMobile}`, or null for the base without a device. Also `executionMode` (AUTOMATED or MANUAL: run by the worker or by a person), `executedByEmail`, and `review` (`null` when not reviewed; `state` APPROVED, REJECTED or IN_PROGRESS, `verdict`, `note`, `stepVerdicts`, `reviewerEmail`, `decidedAt`). A review never changes the run status, and only a person writes one, in the web app |
 | `get_run_batch` | `batchId` | A batch of runs (e.g. one per data case) |
