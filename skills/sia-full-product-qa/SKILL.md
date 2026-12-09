@@ -128,7 +128,10 @@ Bugs table of `.sia/triage.md` with the run id as evidence, and its check follow
 fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
 `.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
 
-**Phase 1.** Give one sub-agent per app the brief in `references/model-agent-brief.md`. Hold at most 3 running;
+**Phase 1.** Before starting the agents, settle the crawl once: if an app's environment is production, ask the user
+whether the safe crawler may run there (model agents never ask). Pass the answer as each brief's `Crawl:` input
+("allowed" without asking for non-production environments). Give one sub-agent per app the brief in
+`references/model-agent-brief.md`. Hold at most 3 running;
 start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the `Retry-After`
 time and tries again. Each writes only `.sia/system-model-<app>.md`, with every id prefixed by the app slug, and
 returns one line (path + counts). Then the product pass (the orchestrator, or one sub-agent) merges them into

@@ -23,6 +23,7 @@ one line. Nothing else.
 - SIA project: <projectId> · environment <environmentId> (variable names: <BASE_URL, ...>)
 - Code: <repo path, or "none"> · Requirements: <documents, or "none"> · Live site: <start URL variable, or "none">
 - Already covered (from `.sia/triage.md`): <passing checks with test ids, or "none">
+- Crawl: <"allowed" (the user agreed, or the environment is not production) / "not allowed">
 
 ## Rules
 
@@ -35,16 +36,20 @@ one line. Nothing else.
    and questions".
 3. **No user review**: do not ask the user anything. Open questions go in the file's "Gaps and questions"
    (Assumed, Conflict, `[UNVERIFIED]`).
-4. **No SIA writes**: no `update_app`, `update_product`, `create_app`, `create_product`, no environments,
+4. **No SIA writes** (except the crawl in rule 5): no `update_app`, `update_product`, `create_app`, `create_product`, no environments,
    identities, checks, flows, suites or schedules. A read-only recording to observe pages is allowed: start it
    with `parallel: true`, pass its `recordingId` on every call, and finish it without saving. On a 429 "Too many
    active recording sessions", wait the `Retry-After` time and try again; never give up on the app for this.
-5. **No building**: do not write or run checks.
-6. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
+5. **Crawl only as the input says.** With "Crawl: allowed", step 2 may use `crawl_app`, `get_crawl` and
+   `list_ui_elements` (once per role, no `allowPosts`). With "not allowed", or when the tool says the crawler is
+   not enabled, do not crawl: use `observe` and write `[UNVERIFIED]: crawl needs the user's OK` under "Gaps and
+   questions". A `get_crawl` `hint` asking for `allowPosts`: never add them; list the endpoints there as a question.
+6. **No building**: do not write or run checks.
+7. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
    `CAP-<app-slug>-…`, `CHK-<app-slug>-3`, `DATA-<app-slug>-1`, and so on for every element. Hand-offs to other
    apps: note them under "Gaps and questions" as candidate hand-offs; the product pass writes the `HOF-` rows.
-7. Never make things up; never copy secret values (variable names only). Every `DATA-` row has May write `no`.
-8. **Do not start sub-agents.**
+8. Never make things up; never copy secret values (variable names only). Every `DATA-` row has May write `no`.
+9. **Do not start sub-agents.**
 
 ## Return format
 
