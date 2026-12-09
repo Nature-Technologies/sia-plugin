@@ -101,9 +101,37 @@ and what writing may create or change. Mark **may write** `no` unless the user a
 - Vague words ("fast", "easy", "secure") are not end-user checkable as written: ask for a number or an
   observable behaviour, or mark n/a with what would test it.
 
+## Live site: start from the crawl
+
+When the `crawl_app` tool is available, the server's **safe crawler** lists every interactive element a role can
+reach (including those behind menus, tabs, dialogs, row menus, hover menus and pagination) without changing data:
+every POST/PUT/PATCH/DELETE, GraphQL mutation and WebSocket message is blocked and recorded, and logout is never clicked.
+
+1. `crawl_app(projectId)` signed out, then `crawl_app(projectId, identityId)` for each role identity
+   (`list_identities`). Pass `environmentId` when the start URL uses `{{VAR}}` values. One crawl per scope runs at a time.
+2. Poll `get_crawl(crawlId)` until it finishes. `PARTIAL` means a limit stopped it: the screens it reached are
+   still good; crawl again with higher `limits` only if a screen you need is missing.
+3. Read `list_ui_elements(projectId, identityId?)` (filters: `screen`, `kind`, `risk`, `q`; follow `nextCursor`).
+   Each row gives screen, kind, role, name, risk (`read` / `write` / `destructive` / `external`), `revealLabel`
+   (how to reach it, e.g. `SCR /orders → row 1 "⋮" → "Delete"`) and a selector.
+4. Map rows to the model:
+   - screens (route patterns) → `SCR-`; the `revealLabel` gives the nav path;
+   - buttons, menu items and links → candidate `CAP-`s (a `write`/`destructive` row is a capability that changes data;
+     its `blocked` request names the endpoint);
+   - inputs on a form → fields and `RULE-` candidates (submit nothing; messages still come from `observe` or code);
+   - the same element present for one identity and absent for another → a matrix cell (allowed / denied).
+5. Resources in `get_crawl` (`/api/orders` with `ops` and `hasDelete`) tell which data a check can clean up.
+   `hasDelete: false` means a creating check would leave data behind: plan it as blocked until a write-enabled
+   environment exists and the user agrees.
+6. `hint` in `get_crawl`: some screens load their data by POST and look empty in safe mode. Show the user the
+   endpoints; add them to `allowPosts` (named endpoints only) and crawl again **only with the user's OK**.
+
+Source for these items: `crawl:<crawlId>` with the identity used. If the tool says the crawler is not enabled,
+use the manual exploration below.
+
 ## On a live site (Observe)
 
-Use the SIA MCP recorder as a black-box explorer; nothing is saved unless you call `save_test`.
+Without the crawler (or to see what one element does), use the SIA MCP recorder as a black-box explorer; nothing is saved unless you call `save_test`.
 1. `start_recording(projectId, url="{{BASE_URL}}", environmentId)`; sign in as each role with `{{VAR}}` values.
 2. `observe()` on each page: the accessibility snapshot gives real link names (screens), buttons (capabilities),
    headings, form labels and required markers (rules), and badges (states).

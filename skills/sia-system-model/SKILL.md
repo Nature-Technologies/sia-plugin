@@ -24,7 +24,7 @@ References:
   emails received. Internal parts (queues, tables, services) appear only through an outcome a user observes.
   "Order row inserted" is not testable here; "the order shows in My orders with status Pending" is.
 - **Every element has a source and a status.** Source: `code:path:line`, `req:doc#section`,
-  `observed:url`, or `asked:user`. Status:
+  `observed:url`, `crawl:<crawlId>`, or `asked:user`. Status:
   - **Confirmed**: requirement and code (or observed site) agree.
   - **Req-only**: required, not found in code or on the site. A check for it should fail today: a gap.
   - **Code-only**: built, not required. Ask whether it is intended; it still gets a check if users can reach it.
@@ -52,7 +52,7 @@ Mode follows from the inputs:
 | Requirements + code | Reconcile | Full model, gap list both ways. The most useful case. |
 | Code only | Recover | The requirements the code implies, each marked Code-only, to confirm with the user. |
 | Requirements only | Specify | Model of what *should* exist; every check is Req-only until a site exists. |
-| + live site (any mode) | Observe | Explore with `start_recording` / `observe` to confirm screens, names and messages. |
+| + live site (any mode) | Observe | Start from the crawl inventory (`crawl_app`, below) when the tool is available; use `start_recording` / `observe` to understand what an element does and to confirm messages. |
 
 **Light pass.** **sia-mcp-website-testing** runs a light pass when it needs a product or app description and no
 model exists (before `create_app` / `create_product`, or to fill an empty description). Do only: roles (step 1)
@@ -65,6 +65,21 @@ cares about. Say what you left shallow.
 ### 2. Extract
 
 Follow `references/extraction-guide.md`. Collect, in this order (each step narrows the next):
+
+**Live site: start from the crawl.** If `crawl_app` is in your tool list, map the screens and controls from the
+safe crawler instead of clicking around (details: `references/extraction-guide.md`, "Live site: start from the crawl"):
+1. Crawl once per role identity, **signed out first** (no `identityId`), then one `crawl_app(projectId, identityId)`
+   per role. A crawl blocks every data change, so it is safe on any environment.
+2. Poll `get_crawl(crawlId)` until the status is `COMPLETED`, `PARTIAL`, `FAILED` or `CANCELLED` (it can take minutes).
+3. Take screens (`SCR-`) and controls from `list_ui_elements(projectId, identityId?)`, page by page. Every element
+   goes under its screen with source `crawl:<crawlId>`; its `revealLabel` is the nav path.
+4. An element present for one identity and absent for another is a role difference: it fills the role × capability matrix.
+5. Use `observe` only to understand what an element does, not to find it.
+- If `get_crawl` returns a `hint` (screens that load data by POST look empty in safe mode), pass it on to the user
+  with the endpoints listed. **Never add `allowPosts` without the user's OK.**
+- If the tool answers "not enabled", or there is no identity for a role, fall back to the exploration below and
+  say so (which roles were crawled and which were explored by hand).
+
 1. **Roles** (`ROLE-`): every kind of user, plus *anonymous* and *other tenant/outsider*.
 2. **Entities** (`ENT-`): the things users see or create, their user-visible fields, how a user tells two
    apart (name, number), and their relations (owns, contains, assigned to).
@@ -116,6 +131,7 @@ engineer: **positive and negative checks** (see below the table).
 | `RULE-` | One violating input per rule, assert the message (negative); a valid input just inside the limit (positive); boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
+| Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). Creating checks use their own `…-{{RUN_ID}}` item and delete it in the same check. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
 | `SCR-` | Load + key content check (a heading or value the user sees). |
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
