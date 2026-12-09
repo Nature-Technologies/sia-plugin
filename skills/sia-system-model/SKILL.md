@@ -64,21 +64,24 @@ cares about. Say what you left shallow.
 
 ### 2. Extract
 
-Follow `references/extraction-guide.md`. Collect, in this order (each step narrows the next):
-
 **Live site: start from the crawl.** If `crawl_app` is in your tool list, map the screens and controls from the
 safe crawler instead of clicking around (details: `references/extraction-guide.md`, "Live site: start from the crawl"):
 1. Crawl once per role identity, **signed out first** (no `identityId`), then one `crawl_app(projectId, identityId)`
-   per role. A crawl blocks every data change, so it is safe on any environment.
+   per role. A crawl blocks data-changing requests (not GET links with side effects) and still puts load and
+   sessions on the site: on production, confirm with the user first.
 2. Poll `get_crawl(crawlId)` until the status is `COMPLETED`, `PARTIAL`, `FAILED` or `CANCELLED` (it can take minutes).
 3. Take screens (`SCR-`) and controls from `list_ui_elements(projectId, environmentId?, identityId?)` (the same `environmentId` and `identityId` as the crawl: each pair is its own inventory), page by page. Every element
    goes under its screen with source `crawl:<crawlId>`; its `revealLabel` is the nav path.
-4. An element present for one identity and absent for another is a role difference: it fills the role × capability matrix.
+4. An element present for one identity and absent for another is a role difference (a role × capability matrix
+   cell) only when both crawls are `COMPLETED` and reached that screen undegraded; otherwise mark the cell unknown
+   and confirm with `observe` or the user.
 5. Use `observe` only to understand what an element does, not to find it.
 - If `get_crawl` returns a `hint` (screens that load data by POST look empty in safe mode), pass it on to the user
   with the endpoints listed. **Never add `allowPosts` without the user's OK.**
 - If the tool answers "not enabled", or there is no identity for a role, fall back to the exploration below and
   say so (which roles were crawled and which were explored by hand).
+
+Follow `references/extraction-guide.md`. Collect, in this order (each step narrows the next):
 
 1. **Roles** (`ROLE-`): every kind of user, plus *anonymous* and *other tenant/outsider*.
 2. **Entities** (`ENT-`): the things users see or create, their user-visible fields, how a user tells two
@@ -131,7 +134,7 @@ engineer: **positive and negative checks** (see below the table).
 | `RULE-` | One violating input per rule, assert the message (negative); a valid input just inside the limit (positive); boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
-| Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). Creating checks use their own `…-{{RUN_ID}}` item and delete it in the same check. |
+| Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). Once unblocked, the check still names its data `…-{{RUN_ID}}` so leftovers can be found and removed by hand. A `destructive` row's check acts on a seeded fixture item kept for that check, never on shared data. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
 | `SCR-` | Load + key content check (a heading or value the user sees). |
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |

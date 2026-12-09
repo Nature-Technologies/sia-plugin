@@ -106,6 +106,8 @@ and what writing may create or change. Mark **may write** `no` unless the user a
 When the `crawl_app` tool is available, the server's **safe crawler** lists every interactive element a role can
 reach (including those behind menus, tabs, dialogs, row menus, hover menus and pagination) without changing data:
 every POST/PUT/PATCH/DELETE, GraphQL mutation and WebSocket message is blocked and recorded, and logout is never clicked.
+GET links with side effects (approve or unsubscribe links, `?action=` URLs) are not blocked, and a crawl puts real load
+on the site: crawl production only with the user's OK.
 
 1. `crawl_app(projectId)` signed out, then `crawl_app(projectId, identityId)` for each role identity
    (`list_identities`). Pass `environmentId` when the start URL uses `{{VAR}}` values. One crawl per scope runs at a time.
@@ -119,7 +121,9 @@ every POST/PUT/PATCH/DELETE, GraphQL mutation and WebSocket message is blocked a
    - buttons, menu items and links → candidate `CAP-`s (a `write`/`destructive` row is a capability that changes data;
      its `blocked` request names the endpoint);
    - inputs on a form → fields and `RULE-` candidates (submit nothing; messages still come from `observe` or code);
-   - the same element present for one identity and absent for another → a matrix cell (allowed / denied).
+   - the same element present for one identity and absent for another → a matrix cell (allowed / denied) only when
+     both crawls are `COMPLETED` and reached that screen without a degraded `hint`; otherwise the cell is unknown:
+     confirm it with `observe` or the user. A `PARTIAL`, `FAILED` or `CANCELLED` crawl never proves "denied".
 5. Resources in `get_crawl` (e.g. `order` with its `creates`, `updates` and `deletes` requests and `hasDelete`) tell which data a check can clean up.
    `hasDelete: false` means a creating check would leave data behind: plan it as blocked until a write-enabled
    environment exists and the user agrees.
