@@ -97,7 +97,10 @@ Follow `references/extraction-guide.md`. Collect, in this order (each step narro
 8. **Hand-offs** (`HOF-`): where one app's action shows up in another app, for another role or in another
    product. Each row: from app · role · action, to app · role · observable outcome. Each gets at least one positive and one negative flow (or a negative with `n/a: <why>`).
 9. **Test data** (`DATA-`): which accounts and variables the checks use and which may be written with. Names
-   only, never values. The default is **no write** until the user clears it at the checkpoint.
+   only, never values. The default is **no write** until the user clears it at the checkpoint. Note, per row, the
+   environment it would write on and whether that environment has `allowDataChanges: true` (`get_environment`).
+   Writing needs both: the user's OK **and** a write-enabled environment. A write-enabled environment never
+   replaces the user's OK; a production environment (`isProduction: true`) is never written to.
 
 Then write the model's `## Purpose` section: one paragraph per product and per app (what it is for, who uses it),
 from roles and capabilities. Mark anything you could not confirm `[UNVERIFIED]`.
@@ -134,7 +137,7 @@ engineer: **positive and negative checks** (see below the table).
 | `RULE-` | One violating input per rule, assert the message (negative); a valid input just inside the limit (positive); boundary values as data cases. |
 | `EXT-` email/OTP/callback | `waitForSignal` + `resume_run`; time-based → `durableWait`. |
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
-| Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). Once unblocked, the check still names its data `…-{{RUN_ID}}` so leftovers can be found and removed by hand. A `destructive` row's check acts on a seeded fixture item kept for that check, never on shared data. |
+| Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). A write-enabled environment is one with `allowDataChanges: true`; only a project admin can turn it on, in the web app. Once unblocked, the check still names its data `…-{{RUN_ID}}` so leftovers can be found and removed by hand. A `destructive` row's check acts on a seeded fixture item kept for that check, never on shared data. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
 | `SCR-` | Load + key content check (a heading or value the user sees). |
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |

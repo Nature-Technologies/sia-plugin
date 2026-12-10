@@ -27,7 +27,11 @@ References (read when needed):
 - **Never put secret values anywhere**: not in steps, files, names or chat. Variable names only.
 - Created data is named `…-{{RUN_ID}}` and deleted in the same check. `retryCount` is 0 for side-effect checks,
   1–2 for read-only ones.
-- **Never save data on an account the `DATA-` plan did not clear** at the checkpoint.
+- **Never save data on an account the `DATA-` plan did not clear** at the checkpoint, and never on an environment
+  without `allowDataChanges: true` (`get_environment`). Both are needed: a write-enabled environment is a
+  requirement, never a substitute, for the user's OK. No write-enabled environment: the package is
+  `blocked: needs a write-enabled environment (ask a project admin)`. Write-mode crawls (`crawl_app` `mode: 'write'`)
+  follow the same rule and need the user's OK each time.
 - A JSON-built check or flow stays a quarantined `[DRAFT]` until two passing real runs. Never put a `[DRAFT]` in a
   suite.
 - **Known-bug end state.** A check that fails twice with the same expected evidence of a real site bug is renamed

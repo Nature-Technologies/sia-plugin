@@ -66,12 +66,14 @@ Every CAP, form, RULE, ST transition and HOF has a positive and a negative check
 
 ## Test data (DATA-)
 
-| ID | Variable or identity name | App | Role | May write? | What writing creates or changes | Checks that need write |
-|---|---|---|---|---|---|---|
-| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | **your answer** (proposed: yes) | orders, cart | 14 |
-| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | **your answer** (proposed: no) | refunds, order status | 6 |
+| ID | Variable or identity name | App | Role | Environment (data changes) | May write? | What writing creates or changes | Checks that need write |
+|---|---|---|---|---|---|---|---|
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | staging (allowed) | **your answer** (proposed: yes) | orders, cart | 14 |
+| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | staging (locked) | **your answer** (proposed: no) | refunds, order status | 6 |
 
 Accounts you do not clear stay read-only; their write checks become `blocked: needs a writable test account`.
+A row whose environment is locked (`allowDataChanges` false) stays read-only even if you clear it: its write checks
+become `blocked: needs a write-enabled environment (ask a project admin)`. Production environments are never written to.
 
 ## Suites and schedule
 
