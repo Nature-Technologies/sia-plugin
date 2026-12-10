@@ -116,12 +116,14 @@ positive and one negative flow in the check plan (or a negative with `n/a: <why>
 ## Test data plan
 
 Names only, never values. **May write** is `no` until the user clears it at the checkpoint. A check that writes
-with a no-write account gets `blocked: needs a writable test account` in Coverage.
+with a no-write account gets `blocked: needs a writable test account` in Coverage. **Environment (data changes)** is
+the environment the row writes on and its `allowDataChanges` flag (`get_environment`); a check that writes on a locked
+or `isProduction` environment gets `blocked: needs a write-enabled environment (ask a project admin)`, even when cleared.
 
-| ID | Variable or identity name | App | Role it plays | May write (yes/no) | What writing may create or change | Cleanup |
-|---|---|---|---|---|---|---|
-| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | yes | orders, cart | delete in the same check |
-| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | no | refunds, order status | none: read-only until cleared |
+| ID | Variable or identity name | App | Role it plays | Environment (data changes) | May write (yes/no) | What writing may create or change | Cleanup |
+|---|---|---|---|---|---|---|---|
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | storefront-staging (allowed) | yes | orders, cart | delete in the same check |
+| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | back-office-staging (locked) | no | refunds, order status | none: read-only until cleared |
 
 ## Requirements
 

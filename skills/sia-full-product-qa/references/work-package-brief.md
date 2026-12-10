@@ -31,11 +31,15 @@ ID | Check | Kind | Covers | Role (identity) | Data / cases | SIA features | Pri
 
 ## Test data this package may write
 
-<the DATA- rows this package may write with, copied from the plan; or "None: every row in this package is
-read-only.">
+<the DATA- rows this package may write with, copied from the plan, each with its environment, which must have
+`allowDataChanges: true` and must not have `isProduction: true` (check with get_environment before the first write); or "None: every row in this package
+is read-only.">
 
 Any other account is read-only. A row that needs to write with it: do not build it; return status `blocked` with
 "needs a writable test account".
+
+An environment without `allowDataChanges: true`, or with `isProduction: true`: do not write on it, even with a cleared
+account; return status `blocked` with "needs a write-enabled environment (ask a project admin)".
 
 ## Rules
 

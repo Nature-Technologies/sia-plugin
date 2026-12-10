@@ -9,8 +9,8 @@ the tool's schema, trust the schema.
 | Tool | Parameters | Returns |
 |---|---|---|
 | `list_projects` | – | projects you can access, with their `description` |
-| `list_environments` | `projectId` | environments with variable **keys** (values never returned) |
-| `get_environment` | `environmentId, projectId?` | one environment, keys only. `projectId` is needed to read a product environment shared with that project |
+| `list_environments` | `projectId` | environments with variable **keys** (values never returned), plus `allowDataChanges`, `dataChangeOrigins` and `isProduction` |
+| `get_environment` | `environmentId, projectId?` | one environment, keys only, with the same three fields. `projectId` is needed to read a product environment shared with that project. `allowDataChanges: true` means a project admin allowed writes there (on `dataChangeOrigins` only); only a project admin can change it, in the web app, never through MCP |
 | `list_tests` | `projectId?` | `{id, name, url, mode, goal, description, missingText}` per check; `mode` is AUTOMATED, MANUAL or HYBRID; `missingText` counts the empty goal/description/step text |
 | `find_missing_text` | `projectId` or `productId` (exactly one) | Read-only. Per scope: the app/product (description) and every check/flow that lacks a goal, description or step title/description, with 0-based step indices. Run it when you start work; see `describe-existing.md` |
 | `get_test` | `testId` | full check: goal, mode, steps (with indices and people fields), identity, retries, quarantine, data cases (secrets masked) |
@@ -79,11 +79,11 @@ whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
 | `update_identity` | `identityId` + any of the above | |
 | `invalidate_identity` | `identityId, environmentId?` | Forces a fresh login next run; also clears a recent failed-login marker |
 
-## Crawling (safe crawler: maps every element, changes no data)
+## Crawling (safe crawler: maps every element, changes no data unless write mode is allowed)
 
 | Tool | Parameters | Notes |
 |---|---|---|
-| `crawl_app` | `projectId, environmentId?, identityId?, startUrl?, limits?, include?, exclude?, origins?, allowPosts?, denyClicks?` | `checks:edit`. Starts a server-side crawl as one login (none = signed out); returns `{ crawlId, status }`. Every write is blocked. Takes minutes: poll `get_crawl`. One active crawl per app and scope (a second answers 409 with the running `crawlId`). `allowPosts`: named read-only endpoints only, with the user's OK. Settings are kept for the next crawl. "Not enabled" → use `observe` |
+| `crawl_app` | `projectId, environmentId?, identityId?, startUrl?, mode?, limits?, include?, exclude?, origins?, allowPosts?, denyClicks?` | `checks:edit`. Starts a server-side crawl as one login (none = signed out); returns `{ crawlId, status }`. `mode: 'safe'` (default): every write is blocked. `mode: 'write'`: only with an `environmentId` whose `allowDataChanges` is true and a start URL on its `dataChangeOrigins` (otherwise refused); never on an `isProduction` environment; writes really reach those origins (recorded as sent), other sites stay blocked, delete-like buttons are never clicked and delete-like requests stay blocked. Ask the user before every write crawl. Takes minutes: poll `get_crawl`. One active crawl per app and scope (a second answers 409 with the running `crawlId`). `allowPosts`: named read-only endpoints only, with the user's OK. Settings are kept for the next crawl. "Not enabled" → use `observe` |
 | `get_crawl` | `crawlId` | `checks:read`. Status, counts, stop reason, first 20 errors, screens (degraded ones list the POSTs they needed), resources (`resource`, `creates`, `updates`, `deletes`, `hasDelete`), `hint` when a screen is degraded. Never the element list |
 | `list_ui_elements` | `projectId, environmentId?, identityId?, screen?, kind?, risk?, q?, includeGone?, cursor?, limit?` | `checks:read`. Compact rows: `fingerprint, screen, kind, role, name, risk, revealLabel, selector`, plus `blocked` requests for writes. Pages with `nextCursor`. Pass the same `environmentId`/`identityId` as the crawl: each pair is its own inventory |
 | `get_ui_coverage` | `projectId, environmentId?, identityId?, screen?, untestedLimit?` | `checks:read`. Element coverage for one crawled login: `summary`, `totals`, one line per screen (`/orders 38/42 tested (2 excluded, 2 untested)`), `untested` rows (`elementId, planRow EL-…, screen, kind, name, risk, revealLabel, selector`, `pending` drafts / known-bug checks that touch it but do not count yet), and `done` (true only at 0 untested). Counts what the latest passing run of each check actually touched. "Not enabled" → the crawler is off |

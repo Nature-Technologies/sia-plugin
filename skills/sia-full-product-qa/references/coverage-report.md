@@ -75,12 +75,14 @@ Every CAP, form, RULE, ST transition and HOF has a positive and a negative check
 
 ## Test data (DATA-)
 
-| ID | Variable or identity name | App | Role | May write? | What writing creates or changes | Checks that need write |
-|---|---|---|---|---|---|---|
-| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | **your answer** (proposed: yes) | orders, cart | 14 |
-| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | **your answer** (proposed: no) | refunds, order status | 6 |
+| ID | Variable or identity name | App | Role | Environment (data changes) | May write? | What writing creates or changes | Checks that need write |
+|---|---|---|---|---|---|---|---|
+| DATA-1 | CUSTOMER_USERNAME / CUSTOMER_PASSWORD | Storefront | ROLE-customer | storefront-staging (allowed) | **your answer** (proposed: yes) | orders, cart | 14 |
+| DATA-2 | ADMIN_USERNAME / ADMIN_PASSWORD | Back office | ROLE-admin | back-office-staging (locked) | **your answer** (proposed: no) | refunds, order status | 6 |
 
 Accounts you do not clear stay read-only; their write checks become `blocked: needs a writable test account`.
+A row whose environment is locked (`allowDataChanges` false) stays read-only even if you clear it: its write checks
+become `blocked: needs a write-enabled environment (ask a project admin)`. Production environments are never written to.
 
 ## Suites and schedule
 
@@ -106,7 +108,8 @@ entered in the web app (or a private secret prompt, if this agent has one), neve
 | WP-9 | Product · orders hand-offs | FLW-1..FLW-3 | DATA-1 | after WP-2, WP-6 |
 
 Packages that write are proposed assuming their DATA- account is cleared. If you do not clear it, the package is
-dropped and its rows become `blocked: needs a writable test account`. At most 3 packages build at a time.
+dropped and its rows become `blocked: needs a writable test account`. A package whose environment is locked is dropped
+the same way, with `blocked: needs a write-enabled environment (ask a project admin)`. At most 3 packages build at a time.
 
 ## Your answers
 
@@ -154,7 +157,8 @@ One line per plan row (a model id has several: at least one positive and one neg
 Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, `n/a: <why>`, or `excluded: <reason>`
 (an `EL-` row excluded with `set_element_exclusion`). Never empty. Like `n/a`, `excluded` rows are left out of the
 coverage % total.
-Common blocked reasons: `needs a writable test account`, `missing <VAR>`, `environment: <why>`,
+Common blocked reasons: `needs a writable test account`, `needs a write-enabled environment (ask a project admin)`,
+`missing <VAR>`, `environment: <why>`,
 `could not pass in 3 rounds: <reason>`.
 
 ## Elements
@@ -188,6 +192,7 @@ Copied from the Bugs table of `.sia/triage.md`.
 | Model id | Reason | What unblocks it |
 |---|---|---|
 | CAP-order-refund | needs a writable test account | clear DATA-2 for writing |
+| CAP-order-cancel | needs a write-enabled environment (ask a project admin) | ask a project admin to allow data changes on back-office-staging |
 
 ## Suites, schedules and alerts
 

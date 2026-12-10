@@ -27,7 +27,11 @@ References (read when needed):
 - **Never put secret values anywhere**: not in steps, files, names or chat. Variable names only.
 - Created data is named `…-{{RUN_ID}}` and deleted in the same check. `retryCount` is 0 for side-effect checks,
   1–2 for read-only ones.
-- **Never save data on an account the `DATA-` plan did not clear** at the checkpoint.
+- **Never save data on an account the `DATA-` plan did not clear** at the checkpoint, and never on an environment
+  without `allowDataChanges: true` (`get_environment`), and never on one with `isProduction: true`. Both are needed: a write-enabled environment is a
+  requirement, never a substitute, for the user's OK. No write-enabled environment: the package is
+  `blocked: needs a write-enabled environment (ask a project admin)`. Write-mode crawls (`crawl_app` `mode: 'write'`)
+  follow the same rule and need the user's OK each time.
 - A JSON-built check or flow stays a quarantined `[DRAFT]` until two passing real runs. Never put a `[DRAFT]` in a
   suite.
 - **Known-bug end state.** A check that fails twice with the same expected evidence of a real site bug is renamed
@@ -79,6 +83,8 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - the work packages.
 
    The user answers once. Items for accounts the user did not clear become `blocked: needs a writable test account`.
+   Items whose environment lacks `allowDataChanges: true` (or has `isProduction: true`) are not dispatched, even when
+   cleared: they become `blocked: needs a write-enabled environment (ask a project admin)`.
 4. **Build.**
    - Dispatch one sub-agent per work package, at most 3 at a time.
      - `MAX_DRIVEN_SESSIONS` (5) is shared by every user of the backend, so the cap leaves room for others.
@@ -168,6 +174,8 @@ Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work p
 read, and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
 token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
 - packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
+- packages whose environment lacks `allowDataChanges: true` (or has `isProduction: true`) are dropped even when
+  cleared; their rows get Coverage `blocked: needs a write-enabled environment (ask a project admin)`;
 - Conflict rows → expected result as the user decided; Req-only rows → built, expected to fail. Rows expected
   to fail are built with `create_test(..., preflight: 'advise')`, so the draft is saved even though a step does
   not resolve.
