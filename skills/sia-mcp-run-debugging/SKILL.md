@@ -1,6 +1,6 @@
 ---
 name: sia-mcp-run-debugging
-description: Use when a ShipItAnyway run failed, errored, timed out, is stuck (PENDING, RUNNING, SUSPENDED), is slow, or is flaky — reading get_run evidence, decoding step errors, downloading screenshots and Playwright traces, reproducing in a live recording, healing selectors, and deciding between fixing the check, the site, or the environment. Also use for "why did this run fail", "this check is flaky", "the nightly suite is red". Tools are named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness. For writing new checks, use sia-mcp-website-testing.
+description: Use when a ShipItAnyway run failed, errored, timed out, is stuck (PENDING, RUNNING, SUSPENDED), is slow, or is flaky — reading get_run evidence, decoding step errors, downloading screenshots and Playwright traces, reproducing in a live recording, healing selectors, reading UI test layout problems, known issues and changed pictures, and deciding between fixing the check, the site, or the environment. Also use for "why did this run fail", "this check is flaky", "the nightly suite is red", "the layout broke on mobile". Tools are named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness. For writing new checks, use sia-mcp-website-testing.
 ---
 
 # Debugging ShipItAnyway runs over MCP
@@ -17,7 +17,7 @@ References:
 ## 1. Triage the set
 
 - `list_runs(projectId, since, status="FAILED")` (then `ERROR`, `CANCELLED`) to see what is red. For a suite or
-  batch, `get_run_batch(batchId)`.
+  batch, `get_run_batch(batchId)`. `list_runs(layout="problems")` lists UI test runs with new layout problems.
 - Group failures: **same step, same error across many checks** → shared cause (login, environment, site down,
   rate limit). **One check** → that check or that page. Debug one representative run per group.
 
@@ -38,6 +38,7 @@ References:
 | `environment` | The environment used: `variableKeys` only, never values |
 | `viewport` | Screen size of this run `{name,label,width,height,isMobile}`; null = base without a device. A check with extra sizes has one run per size per data case: compare runs with the same `dataCaseName` |
 | `dataCaseName`, `dataCaseVariables`, `batchId` | The data case used (secrets masked) and its batch |
+| `layout` | UI test runs only: `summary`, `ruleVersion` and per screen its problems and picture. See "UI test runs" below |
 
 The first failed entry in `stepResults` is the one to explain. Steps after it never ran.
 
@@ -88,6 +89,56 @@ a preset size to its own check with that `device` and drop it from `extraViewpor
 check's `device`: keep it as an extra and make the steps work there, or use the nearest preset. Filter with
 `list_runs(viewport=<name>)`; `Default` means runs at the default browser size.
 
+## UI test runs (layout problems and pictures)
+
+A UI test fails a screen only for a **new** fail-severity layout problem or a broken `must-stay` rule. The message
+names the screen, the size and the problem: "Checkout on Phone (iPhone 15 · 393×852): the coupon box covers the
+Apply button". A setup step that fails ends the run: "Couldn't reach screen 'Checkout': …" is debugged like any
+browser step. A rules failure does not stop the run: every screen is still checked.
+
+`get_run` → `layout.screens[]`: `{stepIndex, screen, status, problems[], picture}`. Each problem:
+
+| Field | Read it as |
+|---|---|
+| `ruleId`, `ruleLine` | Which check: a built-in id (`no-overlap`, `tap-target-min`, …) or a custom rule and its line in the rule text of `ruleVersion` (`get_layout_rules`) |
+| `severity` | `fail` or `warn`. A warning never fails |
+| `status` | `NEW` (fails the run), `KNOWN` (recorded before, passes), `WARN` (never fails) |
+| `message` | Plain words, with sizes ("Too small to tap: 20×20 px (at least 24×24 px).") |
+| `selectorHint`, `box`, `related` | The element, its box on the screen (CSS px) and the other element for overlap / cover / position rules |
+
+- **Known versus new.** The first check of a screen at a size (and data case) records what it finds as known; it
+  passes. Later only new problems fail. A known problem is real and still there: report it, don't count it as
+  fixed. A known problem that disappears is marked fixed; if it comes back it is new.
+- **Is the problem real?** Open the picture and look at the element's box. Reproduce at that size
+  (`start_recording(..., viewport=<size>)`, `observe`) and try `test_layout_rules(..., recording: true)` with the
+  current rules to see the same problem on the live page. A real problem is a site bug: report it with the screen,
+  size, element and message. A rule that is wrong for this page (it names the wrong element, a size the design
+  never promised) is a rule bug: fix the selector or scope, and propose any loosening only with the user's OK
+  (sia-mcp-website-testing, "Writing rules").
+- **Pictures** (`picture`): `status` `NEW` (first picture), `SAME`, `CHANGED` or `RENDERER_CHANGED` (the browser
+  version or machine changed); `pictureUrl`, `baselineUrl`, `diffUrl`; `regions` (numbered changed areas, largest
+  first); `shift` (`{fromY, dy}`: "Content below y=320 moved down 48 px", shifted rows are not counted as changed);
+  `sizeChange`. A picture change never fails a run: it is evidence of what changed, not a verdict. A shift usually
+  means something above it grew (a banner, a longer text, a new field). Report changes the user did not expect.
+  When the run passes, its new and changed pictures become the ones the next run compares with.
+- **`must-stay`** fails when an element moved more than its limit from the last good picture: "Header nav moved
+  12 px (allowed 4 px)". Find what pushed it.
+- **"page did not settle"**: network, fonts or images were still loading when the check ran, so problems and
+  pictures may be noise. Look for a spinner, a slow request or a live feed; add a `waitForSelector` setup step, a
+  mask for the live part, or `freezeTime`. Rerun before believing it.
+- **"layout check incomplete: page too large"**: the rule pass ran out of time. The screen is not failed for it,
+  and every problem it did find becomes a warning "(check incomplete)". Use `component` to check a smaller part,
+  or split the page into several screens.
+- `get_run_batch` → `layoutSummary` counts `problems` (new), `known`, `warnings`, `pictures` and `incomplete`
+  across the batch: start from the runs where `problems` > 0.
+
+Never:
+- loosen a rule, switch a check off, add a mask, ignore area or `component`, or drop a screen or size to make a run
+  pass. Through MCP such a change becomes a proposal a person must accept; propose it only when the user agrees
+  the check is wrong, and say what it loosens and why.
+- ask a person to mark a picture as wrong to hide a real change. Marking wrong is for a picture that was accepted
+  by mistake (a broken page that passed), not for a change you'd rather not report.
+
 ## Flaky checks
 
 Flaky = passes and fails on the same code. Common causes, in order:
@@ -112,5 +163,6 @@ quarantine once it passes 3/3.
 ## Report
 
 For each failure: run id, failing step (index + action + target), bucket (check / site / environment /
-platform), evidence (screenshot or trace line), the fix applied, and the passing rerun id. Never paste secrets,
+platform), evidence (screenshot or trace line), the fix applied, and the passing rerun id. For a UI test also the
+screen, size, rule, element and message of each new problem, and any picture change the user should look at. Never paste secrets,
 resume URLs or signed artifact URLs into the report.
