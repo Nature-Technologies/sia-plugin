@@ -28,12 +28,21 @@ Sort is one of: `fix the check`, `known bug BUG-n`, `environment`.
 
 ## Bugs
 
-The one list of bugs for the whole pipeline: phases 0, 4 and 5 add `BUG-n` rows here; phase 7 copies the table
-into `.sia/coverage.md`.
+The one list of bugs for the whole pipeline: phases 0, 4 and 5 add `BUG-n` rows here (health findings too, from
+`get_health`: What the user sees = the finding's `bug.title`, Check = `<health testId> · <element>`); phase 7 copies
+the table into `.sia/coverage.md`.
 
 | ID | App | What the user sees | Check | Run |
 |---|---|---|---|---|
 | BUG-1 | <app> | Save shows "Error 500" for a name with an apostrophe | <testId> | 902 |
+| BUG-2 | <app> | Server call failed on "Export" (/orders) | <health testId> · Export | 915 |
+
+## Health follow-ups
+
+From the phase-5 health pass; phase 7 copies them into the follow-ups of `.sia/coverage.md`.
+
+- blocked: /api/payments: creates data that can't be cleaned up: needs a write-enabled environment and the user's OK
+- leaves data: Creates an order (<testId>) → /api/orders
 ````
 
 ## `.sia/plan.md` (phase 3, the checkpoint page)
@@ -199,6 +208,7 @@ Alert channel: <name (id); or "follow-up: create <type> channel <name> in the we
 | `<Product> Flows` suite with FLW-… and its nightly schedule | `create_suite` takes check ids only; `create_schedule` takes a suite or check |
 | Alert channel <type> <name> | its webhook URL or bot token must not pass through chat |
 | Variable <VAR> | missing credential; rows blocked: … (set it in the web app; never in chat) |
+| Health follow-ups (`blocked: <resource>: <reason>`, `leaves data: <check> → <resource>`) | copied from `.sia/triage.md`; a data cycle needs a write-enabled environment, a check that leaves data needs a delete step |
 | `## Purpose` paragraphs of `.sia/system-model.md` (per product and app) | not written to SIA in full-product mode (sia-system-model step 6 is skipped); add them to each app and product description in the web app, or run sia-system-model step 6 |
 
 ## Text left blank
