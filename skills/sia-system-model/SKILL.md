@@ -165,7 +165,8 @@ The expected result of a negative quotes the exact refusal message that was seen
 an invented one. Not observed yet: `[UNVERIFIED]`.
 
 A check that writes data with an account whose `DATA-` row says no write is not run: its Coverage is
-`blocked: needs a writable test account`.
+`blocked: needs a writable test account`. One that writes on a locked or `isProduction` environment is not run
+either: `blocked: needs a write-enabled environment (ask a project admin)`.
 
 Every plan row has a **Coverage** cell: a test or flow id, or `blocked: <reason>`, `known bug: <bug id>`,
 `n/a: <why not end-user testable>`. An empty cell means not done, so completeness is checkable. Cells are empty at plan time; fill one when a
