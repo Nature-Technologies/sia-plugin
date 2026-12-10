@@ -9,10 +9,11 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     end-user ontology with Mermaid diagrams, a requirements gap list and a check plan (references: model
     template, extraction guide).
   - `sia-mcp-website-testing`: explore a site and author, harden, run and schedule browser checks, including
-    manual and hybrid checks with descriptions for testers, and product flows across apps and logins
+    manual and hybrid checks with descriptions for testers, UI tests and layout rules (screens, sizes, pictures),
+    and product flows across apps and logins
     (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products,
     describing existing checks).
-  - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace
+  - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace, including UI test problems and picture changes
     (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
   - `sia-full-product-qa`: test a whole product or app end to end from one request: triage, a model of every app
     and its hand-offs, one checkpoint with the user, parallel build of every check and flow as drafts proven by
@@ -54,9 +55,11 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | Scopes | Tools |
    | --- | --- |
    | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
-   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `get_health` (click-through health findings, needs `HEALTH_CHECKS_ENABLED`) |
+   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `list_crawl_screens`, `get_layout_rules`, `get_layout_preview`, `get_health` (click-through health findings, needs `HEALTH_CHECKS_ENABLED`) |
    | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector`, `crawl_app` (safe crawl, needs `CRAWLER_ENABLED` on the server), `set_element_exclusion` (exclude a crawled element, with a reason), `generate_health_checks` and `set_health_ignore` (click-through health checks, need `HEALTH_CHECKS_ENABLED`) |
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
+   | `checks:read` + `runs:trigger` | `test_layout_rules` (try layout rules on a screen without saving them) |
+   | `checks:read` + `layouts:edit` | `set_layout_rules` (save the layout rules of a project, needs `baseVersion` from `get_layout_rules`) |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |
    | `flows:read` / `flows:edit` | read flows / create, record, change and delete flows (`save_flow` also needs `checks:edit`) |

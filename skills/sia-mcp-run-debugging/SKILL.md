@@ -124,8 +124,9 @@ browser step. A rules failure does not stop the run: every screen is still check
 - **`must-stay`** fails when an element moved more than its limit from the last good picture: "Header nav moved
   12 px (allowed 4 px)". Find what pushed it.
 - **"page did not settle"**: network, fonts or images were still loading when the check ran, so problems and
-  pictures may be noise. Look for a spinner, a slow request or a live feed; add a `waitForSelector` setup step, a
-  mask for the live part, or `freezeTime`. Rerun before believing it.
+  pictures may be noise. Look for a spinner, a slow request or a live feed; add a `waitForSelector` setup step or
+  `freezeTime`. A mask for a live part is a loosening: `update_test` returns a proposal the user must accept.
+  Rerun before believing it.
 - **"layout check incomplete: page too large"**: the rule pass ran out of time. The screen is not failed for it,
   and every problem it did find becomes a warning "(check incomplete)". Use `component` to check a smaller part,
   or split the page into several screens.
@@ -164,5 +165,6 @@ quarantine once it passes 3/3.
 
 For each failure: run id, failing step (index + action + target), bucket (check / site / environment /
 platform), evidence (screenshot or trace line), the fix applied, and the passing rerun id. For a UI test also the
-screen, size, rule, element and message of each new problem, and any picture change the user should look at. Never paste secrets,
-resume URLs or signed artifact URLs into the report.
+screen, size, rule, element and message of each new problem, and any picture change the user should look at.
+Name a picture change by screen and size, never by URL: `pictureUrl`, `baselineUrl` and `diffUrl` are signed
+artifact URLs. Never paste secrets, resume URLs or signed artifact URLs into the report.
