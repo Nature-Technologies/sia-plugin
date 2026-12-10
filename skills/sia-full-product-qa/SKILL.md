@@ -143,14 +143,17 @@ returns one line (path + counts). Then the product pass (the orchestrator, or on
   one source for rows and Coverage.
 
 **Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
-missed. **Element rows:** for every app and login that was crawled, call `get_ui_coverage(projectId, environmentId,
+missed. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition and
+`HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint.
+
+**Element rows:** for every app and login that was crawled, call `get_ui_coverage(projectId, environmentId,
 identityId)` and add one row per `untested` element, mechanically: id = its `planRow` (`EL-…`), Element = screen +
 name + `revealLabel`, Kind `positive`, the check touches it with its `selector`. Fold an `EL-` row into the check of an
 existing row on the same screen when one already reaches it; never drop one. A row needs no check only through
 `set_element_exclusion(elementId, reason)` with a reason a reviewer can judge (decorative, external link out of
-scope, logout); its Coverage is then `excluded: <reason>`. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition
-and `HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint. Then
-split into work packages:
+scope, logout); its Coverage is then `excluded: <reason>`.
+
+Then split into work packages:
 - one app area (a group of screens a role works in) or one hand-off group, at most about 8 checks;
 - flows go into packages of their own, after the packages of the apps they touch;
 - checks that write data are packaged **assuming their `DATA-` account will be cleared**, in packages of their own
@@ -219,19 +222,27 @@ gave. Missing permission (`schedules:edit`, `alerts:edit`): say it once, list it
 not while they are drafts). Write `.sia/coverage.md` (`references/coverage-report.md`) from `.sia/system-model.md`,
 those results and the Bugs table of `.sia/triage.md`. If any Coverage cell is empty or any `get_ui_coverage` answer
 has `done: false`, the pipeline is not done: new untested elements become `EL-` rows (phase 2 rule) built in one
-more package, or get an exclusion with a reason; then check again. Then send the final message.
+more package, or get an exclusion with a reason; then call `get_ui_coverage` once more. That is the only extra
+round: whatever is still untested after it goes in the final message as follow-ups (`EL-… : untested`), and the
+pipeline ends there instead of looping. An untested element whose only check is a known bug, blocked or manual
+(its `pending` list in `get_ui_coverage`, or its row's Coverage) gets no new check: list it in `.sia/coverage.md` as
+`EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then send the final message.
 
 ## Done rule
 
 `.sia/coverage.md` has no empty Coverage cell, every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
 has both a positive and a negative row (or a negative with `n/a: <why>`), **and** `get_ui_coverage` reports
 `untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
-exclusion with a reason. Without the crawler ("not enabled"), the element clause does not apply; say so in the final
+exclusion with a reason. Two kinds of untested element do not block done: one listed as `EL-… : pending CHK-n
+(known bug / blocked / manual)` (its check exists but cannot pass yet), and one still untested after the single
+extra round of phase 7 (a follow-up). Without the crawler ("not enabled"), the element clause does not apply; say so in the final
 message. The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
-- coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
+- coverage % = covered ÷ all items that are not `n/a` or `excluded` (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
   Coverage cell with the check id but is not covered until a person has passed it, and is listed as a follow-up),
-- element coverage per app and login (`<tested>/<total> tested, <excluded> excluded`) from `get_ui_coverage`,
+- element coverage per app and login (`<tested>/<total> tested, <excluded> excluded, <pending> pending, <untested>
+  untested`) from `get_ui_coverage`; pending (known bug / blocked / manual) is counted apart from untested, and the
+  untested ones are listed as follow-ups,
 - bugs found (id, check, one line each),
 - blocked items (with reason), naming every missing variable,
 - follow-ups for the web app (the flows suite and schedule, the alert channel if not created),
