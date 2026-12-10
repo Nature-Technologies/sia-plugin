@@ -121,6 +121,7 @@ Date: <YYYY-MM-DD> · Plan approved: <date> · Model: .sia/system-model.md
 - Elements with both a positive and a negative (CAP, form, RULE, ST, HOF): <n> / <n>
 - Coverage: <covered> / <all non-n/a items> = <x>%
 - Bugs found: <n> · Blocked: <n> · Questions: <n>
+- Elements (crawled): <tested> / <total> tested, <excluded> excluded, <untested> untested (from `get_ui_coverage`)
 
 Covered = a passing check or flow id, or `known bug: BUG-n`. Blocked items are not covered. An all-manual draft
 (`manual: awaiting person run`) fills its Coverage cell with the check id but is not covered until a person has
@@ -143,6 +144,22 @@ One line per plan row (a model id has several: at least one positive and one neg
 Coverage is a test or flow id, `blocked: <reason>`, `known bug: <bug id>`, or `n/a: <why>`. Never empty.
 Common blocked reasons: `needs a writable test account`, `missing <VAR>`, `environment: <why>`,
 `could not pass in 3 rounds: <reason>`.
+
+## Elements
+
+One block per app and login that was crawled, from `get_ui_coverage` (its `screens` lines as they are). Under each
+screen, every element still `untested` with its `EL-` row, and every exclusion with its reason. The pipeline is not
+done while any element is untested; without the crawler write "Not crawled (crawler not enabled)".
+
+```markdown
+### Storefront — as Customer
+
+- /orders 38/42 tested (2 excluded, 2 untested)
+  - EL-3fa9c2d1 "Export" (button, SCR /orders → "Export"): untested
+  - EL-77b0e415 "Print" (button, SCR /orders → row 1 "⋮" → "Print"): untested
+  - "Logo" (link): excluded: decorative
+- /orders/:id 12/12 tested
+```
 
 ## Bugs
 

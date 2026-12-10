@@ -143,7 +143,12 @@ returns one line (path + counts). Then the product pass (the orchestrator, or on
   one source for rows and Coverage.
 
 **Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
-missed. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition
+missed. **Element rows:** for every app and login that was crawled, call `get_ui_coverage(projectId, environmentId,
+identityId)` and add one row per `untested` element, mechanically: id = its `planRow` (`EL-…`), Element = screen +
+name + `revealLabel`, Kind `positive`, the check touches it with its `selector`. Fold an `EL-` row into the check of an
+existing row on the same screen when one already reaches it; never drop one. A row needs no check only through
+`set_element_exclusion(elementId, reason)` with a reason a reviewer can judge (decorative, external link out of
+scope, logout); its Coverage is then `excluded: <reason>`. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition
 and `HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint. Then
 split into work packages:
 - one app area (a group of screens a role works in) or one hand-off group, at most about 8 checks;
@@ -210,17 +215,23 @@ webhook URL or bot token, so create it only if the host offers a secret-entry me
 the tool without it appearing in chat. Otherwise list it as a web-app follow-up with the type and name the user
 gave. Missing permission (`schedules:edit`, `alerts:edit`): say it once, list it as a follow-up, continue.
 
-**Phase 7.** Write `.sia/coverage.md` (`references/coverage-report.md`) from `.sia/system-model.md` and the Bugs
-table of `.sia/triage.md`. If any Coverage cell is empty, the pipeline is not done: go back to the phase that
-owns it. Then send the final message.
+**Phase 7.** Call `get_ui_coverage` again for every crawled app and login (checks count after their passing runs,
+not while they are drafts). Write `.sia/coverage.md` (`references/coverage-report.md`) from `.sia/system-model.md`,
+those results and the Bugs table of `.sia/triage.md`. If any Coverage cell is empty or any `get_ui_coverage` answer
+has `done: false`, the pipeline is not done: new untested elements become `EL-` rows (phase 2 rule) built in one
+more package, or get an exclusion with a reason; then check again. Then send the final message.
 
 ## Done rule
 
-`.sia/coverage.md` has no empty Coverage cell, and every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
-has both a positive and a negative row (or a negative with `n/a: <why>`). The final message gives:
+`.sia/coverage.md` has no empty Coverage cell, every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
+has both a positive and a negative row (or a negative with `n/a: <why>`), **and** `get_ui_coverage` reports
+`untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
+exclusion with a reason. Without the crawler ("not enabled"), the element clause does not apply; say so in the final
+message. The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
 - coverage % = covered ÷ all non-`n/a` items (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
   Coverage cell with the check id but is not covered until a person has passed it, and is listed as a follow-up),
+- element coverage per app and login (`<tested>/<total> tested, <excluded> excluded`) from `get_ui_coverage`,
 - bugs found (id, check, one line each),
 - blocked items (with reason), naming every missing variable,
 - follow-ups for the web app (the flows suite and schedule, the alert channel if not created),
