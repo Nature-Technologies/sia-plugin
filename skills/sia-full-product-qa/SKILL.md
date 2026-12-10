@@ -97,6 +97,8 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - This phase reruns the full suites once, as a whole, to catch interference between checks (shared data,
      ordering). The "Known bugs" suite and checks already marked `known bug:` are not rerun.
    - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure.
+   - Health pass: for every crawled app and login, `generate_health_checks`, run its suite once, then `get_health`.
+     Each finding becomes a `BUG-n` row; known noise goes to `set_health_ignore`.
    - If the model records a login or rate limit for the app under test, keep runs under it. SIA itself adds none
      for runs.
 6. **Organise.** Create the standard suites per app, plus a product suite:
@@ -211,6 +213,23 @@ CHK-id or FLW-id | testId or flowId | runId | fixed: <new passing runId> | known
 the row's existing `BUG-n` if it has one (never add a duplicate), else a new `BUG-n` as in phase 4; set
 `quarantined: true` (the known-bug end state), move it to "Known bugs (expected to fail)" only; `environment` →
 Coverage `blocked: environment: <why>`.
+
+**Health pass (phase 5).** For every app and login that was crawled, call `generate_health_checks(projectId,
+environmentId, identityId)`. It needs `HEALTH_CHECKS_ENABLED` on the server; "not enabled" means skip the pass and
+say so in the final message. Pass `includeDataCycles: true` only for a login whose `DATA-` account was cleared for
+writing at the checkpoint. The drafts it makes stay quarantined and run only on a write-enabled environment. Its
+refused resources (no delete) go into `.sia/coverage.md` as `blocked: no delete control`.
+- Run the answer's `suiteId` once with `trigger_run`, wait for it with `list_runs`, then call `get_health` with the
+  same scope.
+- Each finding is one bug: add a `BUG-n` row to the Bugs table of `.sia/triage.md` from its `bug.title`, with the
+  health check's testId and the run. Reuse an existing `BUG-n` for the same element and reason; never add a duplicate.
+- A finding that is browser or third-party noise, not the app (a ResizeObserver warning, an analytics script's
+  error), is not a bug: add it with `set_health_ignore(match, applies, note)`. Never ignore an error of the app
+  itself.
+- Every `dataLeft` line (a check that creates data and never deletes it) goes to `.sia/coverage.md` under
+  follow-ups as `leaves data: <check> → <resource>`.
+- An element a health step reached counts as health-checked in `get_ui_coverage`. The health pass does not replace
+  the `CHK-` rows: a health check proves an element does not break, not that it does the right thing.
 
 **Phase 6, after the rerun.** `create_schedule` per suite (cron in the user's timezone, at least 30 minutes
 apart; nightly for Smoke and Regression, none for on-demand suites). Alert channel: `create_channel` needs the

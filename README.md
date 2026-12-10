@@ -54,8 +54,8 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | Scopes | Tools |
    | --- | --- |
    | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
-   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage` |
-   | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector`, `crawl_app` (safe crawl, needs `CRAWLER_ENABLED` on the server), `set_element_exclusion` (exclude a crawled element, with a reason) |
+   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `get_health` (click-through health findings, needs `HEALTH_CHECKS_ENABLED`) |
+   | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector`, `crawl_app` (safe crawl, needs `CRAWLER_ENABLED` on the server), `set_element_exclusion` (exclude a crawled element, with a reason), `generate_health_checks` and `set_health_ignore` (click-through health checks, need `HEALTH_CHECKS_ENABLED`) |
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |

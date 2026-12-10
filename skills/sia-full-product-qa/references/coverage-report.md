@@ -28,8 +28,9 @@ Sort is one of: `fix the check`, `known bug BUG-n`, `environment`.
 
 ## Bugs
 
-The one list of bugs for the whole pipeline: phases 0, 4 and 5 add `BUG-n` rows here; phase 7 copies the table
-into `.sia/coverage.md`.
+The one list of bugs for the whole pipeline: phases 0, 4 and 5 add `BUG-n` rows here (health findings too, from
+`get_health`: What the user sees = the finding's `bug.title`, Check = the health check's testId); phase 7 copies the
+table into `.sia/coverage.md`.
 
 | ID | App | What the user sees | Check | Run |
 |---|---|---|---|---|
