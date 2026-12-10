@@ -96,7 +96,8 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Each build agent already took its drafts to two passing runs ("Build from steps (drafts)" in sia-mcp-website-testing).
    - This phase reruns the full suites once, as a whole, to catch interference between checks (shared data,
      ordering). The "Known bugs" suite and checks already marked `known bug:` are not rerun.
-   - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure.
+   - Unexpected failures (checks or flows) go to `sia-mcp-run-debugging`, again one sub-agent per failure. Health
+     suites never do: their failures are findings.
    - Health pass: for every crawled app and login, `generate_health_checks`, run its suite once, then `get_health`.
      Each finding becomes a `BUG-n` row; known noise goes to `set_health_ignore`.
    - If the model records a login or rate limit for the app under test, keep runs under it. SIA itself adds none
@@ -201,7 +202,8 @@ the suites in the table, from the promoted checks:
 **Phase 5.** Trigger each app's suites once with `trigger_run(environmentId, suiteId)`, **except** the "Known
 bugs (expected to fail)" suite, and each flow with `run_flow`. Follow suite runs with `list_runs` and each flow
 run with `get_run(runId)` (`run_flow` returns the `runId`). Checks whose Coverage is already `known bug: …` are
-expected to fail: skip them. Give each **unexpected** failure (a check or a flow) to a debug sub-agent with: the
+expected to fail: skip them, and so are the health suites (their failures are findings, read with `get_health`; see
+Health pass). Give each **unexpected** failure (a check or a flow) to a debug sub-agent with: the
 run id, the test or flow id, the plan row, and the rules "fix it from the run evidence (sia-mcp-run-debugging),
 never by guessing; do not start sub-agents; return one line":
 
@@ -217,29 +219,36 @@ Coverage `blocked: environment: <why>`.
 **Health pass (phase 5).** For every app and login that was crawled, call `generate_health_checks(projectId,
 environmentId, identityId)`. It needs `HEALTH_CHECKS_ENABLED` on the server; "not enabled" means skip the pass and
 say so in the final message. Pass `includeDataCycles: true` only for a login whose `DATA-` account was cleared for
-writing at the checkpoint. The drafts it makes stay quarantined and run only on a write-enabled environment. Its
-refused resources (no delete) go into `.sia/coverage.md` as `blocked: no delete control`.
+writing at the checkpoint. The drafts it makes stay quarantined and run only on a write-enabled environment.
+Results of this pass go to `.sia/triage.md` (the phase-5 working file): bugs in its Bugs table, everything else in its
+`## Health follow-ups` section, which phase 7 copies into `.sia/coverage.md`.
 - Run the answer's `suiteId` once with `trigger_run`, wait for it with `list_runs`, then call `get_health` with the
   same scope.
-- Each finding is one bug: add a `BUG-n` row to the Bugs table of `.sia/triage.md` from its `bug.title`, with the
-  health check's testId and the run. Reuse an existing `BUG-n` for the same element and reason; never add a duplicate.
+- **A failing health check is never sent to a debug sub-agent.** Its failures are its findings: read them only through
+  `get_health`. A generated check is read-only, so it never gets the known-bug end state (no quarantine, no move to
+  "Known bugs"); its bugs live only as `BUG-n` rows.
+- Each finding is one bug: add a `BUG-n` row to the Bugs table of `.sia/triage.md` with What the user sees = its
+  `bug.title`, Check = `<health testId> · <element>`, and the run. Before adding one, look for a row with the same
+  `bug.title` and health testId: reuse it; never add a duplicate.
 - A finding that is browser or third-party noise, not the app (a ResizeObserver warning, an analytics script's
-  error), is not a bug: add it with `set_health_ignore(match, applies, note)`. Never ignore an error of the app
-  itself.
-- Every `dataLeft` line (a check that creates data and never deletes it) goes to `.sia/coverage.md` under
-  follow-ups as `leaves data: <check> → <resource>`.
+  error), is not a bug: add it with `set_health_ignore(projectId, match, applies, note)`. Never ignore an error of the
+  app itself. A rule applies from the next run: after adding rules, run the health suite once more and call
+  `get_health` again, so the counts in the final message leave the noise out.
+- In `## Health follow-ups`: every refused data cycle as `blocked: <resource>: <reason>`, and every `dataLeftInApp`
+  line (a check that creates data and never deletes it; it covers the whole app) as `leaves data: <check> → <resource>`.
 - An element a health step reached counts as health-checked in `get_ui_coverage`. The health pass does not replace
   the `CHK-` rows: a health check proves an element does not break, not that it does the right thing.
 
 **Phase 6, after the rerun.** `create_schedule` per suite (cron in the user's timezone, at least 30 minutes
-apart; nightly for Smoke and Regression, none for on-demand suites). Alert channel: `create_channel` needs the
+apart; nightly for Smoke and Regression, none for on-demand suites). Each `Health checks · <env> · <role>` suite is
+read-only (safe mode blocks every write), so it is scheduled nightly too. Alert channel: `create_channel` needs the
 webhook URL or bot token, so create it only if the host offers a secret-entry mechanism that hands the value to
 the tool without it appearing in chat. Otherwise list it as a web-app follow-up with the type and name the user
 gave. Missing permission (`schedules:edit`, `alerts:edit`): say it once, list it as a follow-up, continue.
 
 **Phase 7.** Call `get_ui_coverage` again for every crawled app and login (checks count after their passing runs,
 not while they are drafts). Write `.sia/coverage.md` (`references/coverage-report.md`) from `.sia/system-model.md`,
-those results and the Bugs table of `.sia/triage.md`. If any Coverage cell is empty or any `get_ui_coverage` answer
+those results, the Bugs table and the `## Health follow-ups` section of `.sia/triage.md`. If any Coverage cell is empty or any `get_ui_coverage` answer
 has `done: false`, the pipeline is not done: new untested elements become `EL-` rows (phase 2 rule) built in one
 more package, or get an exclusion with a reason; then call `get_ui_coverage` once more. That is the only extra
 round: whatever is still untested after it goes in the final message as follow-ups (`EL-… : untested`), and the
