@@ -1,12 +1,13 @@
 ---
 name: sia-mcp-website-testing
-description: Use when testing a real website with the ShipItAnyway MCP (tools such as list_projects, start_recording, save_test, update_test, trigger_run; named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness) — exploring a site, authoring browser checks, saved logins (identities), role-based checks, data-driven cases, manual and hybrid checks (steps a person does), step titles and descriptions for testers, products and flows (one test across several apps and logins), waits/signals, suites, schedules and alerts, and running them. Also use for "dogfood", "regression-test a site", "write a check", "add a smoke test". For a failed, slow or flaky run, use sia-mcp-run-debugging instead.
+description: Use when testing a real website with the ShipItAnyway MCP (tools such as list_projects, start_recording, save_test, update_test, trigger_run; named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness) — exploring a site, authoring browser checks, saved logins (identities), role-based checks, data-driven cases, manual and hybrid checks (steps a person does), step titles and descriptions for testers, products and flows (one test across several apps and logins), waits/signals, suites, schedules and alerts, and running them. Also use for "dogfood", "regression-test a site", "write a check", "add a smoke test". For an HTTP API (request steps, send_api_request, import_api_tests), use sia-mcp-api-testing. For a failed, slow or flaky run, use sia-mcp-run-debugging instead.
 ---
 
 # Testing a real website with the ShipItAnyway MCP
 
 ShipItAnyway (SIA) stores browser checks (lists of Playwright steps) and runs them on a shared worker pool.
 Over MCP you explore a site in a live browser, turn what you did into a check, harden it, and run it.
+SIA also stores **API tests** (HTTP request steps, no browser): for those, use **sia-mcp-api-testing**.
 
 References (read when needed):
 - `references/tool-reference.md`: every tool, its key parameters, what it returns.
@@ -19,7 +20,8 @@ References (read when needed):
   environments and logins, product runs, creating apps and products.
 - `references/describe-existing.md`: the scan-and-fill pass for checks, flows, apps and products that lack text.
 
-Whole product or app end to end → **sia-full-product-qa**.
+Whole product or app end to end → **sia-full-product-qa**. An HTTP API (endpoints, contracts, an OpenAPI or
+Postman file) → **sia-mcp-api-testing**.
 
 When a run fails, switch to the **sia-mcp-run-debugging** skill. For a system you don't know yet, or to validate
 requirements, build a model first with **sia-system-model**. If `.sia/system-model.md` exists, read it and build its

@@ -12,6 +12,10 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     manual and hybrid checks with descriptions for testers, and product flows across apps and logins
     (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products,
     describing existing checks).
+  - `sia-mcp-api-testing`: write API tests (request steps, no browser) by trying requests with
+    `send_api_request` or importing an OpenAPI, Postman, cURL or SIA JSON file, chain a login token, clean up, poll,
+    then prove them with runs and compare each request's expected result with the response (references: request
+    steps, patterns, import).
   - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace
     (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
   - `sia-full-product-qa`: test a whole product or app end to end from one request: triage, a model of every app
@@ -57,7 +61,8 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `get_health` (click-through health findings, needs `HEALTH_CHECKS_ENABLED`) |
    | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector`, `crawl_app` (safe crawl, needs `CRAWLER_ENABLED` on the server), `set_element_exclusion` (exclude a crawled element, with a reason), `generate_health_checks` and `set_health_ignore` (click-through health checks, need `HEALTH_CHECKS_ENABLED`) |
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
-   | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
+   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON) |
+   | `runs:read` | `list_runs`, `get_run`, `get_run_batch`, `get_run_exchanges` (an API run's requests and responses, masked) |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |
    | `flows:read` / `flows:edit` | read flows / create, record, change and delete flows (`save_flow` also needs `checks:edit`) |
    | `runs:trigger` | `trigger_run`, `run_flow`, `trigger_product_run`, `resume_run`, `cancel_run`, `get_resume_url`, `invalidate_identity` |

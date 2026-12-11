@@ -63,3 +63,21 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | PASSED but `previousAttempts` non-empty | Passed on retry: flaky | Treat as a failure to investigate; see Flaky checks in SKILL.md |
 | 429 in the trace on login | Login rate limit (10 / 5 min per IP; all runs share the worker IP) | Use identities; stagger schedules; rerun later |
 | A step takes ~30 s then passes | Waiting on a default timeout somewhere (or a platform stall on older servers) | Trace: find the call that waited; compare with a lone rerun |
+
+## API tests
+
+| Message (pattern) | Cause | Fix |
+|---|---|---|
+| `{{X}} is not set.` | A request uses a variable that no environment, data case or earlier extract set | `list_environments` keys; set it, fix the spelling, or check the request that should extract it |
+| `{{X}} was never set` (a cleanup request, skipped) | The request that extracts `X` never ran (an earlier failure) | Expected after an early failure; fix that failure first |
+| `Login auth was removed from API tests; set this request's Auth to Bearer, Basic or API key.` | The test was saved with Login auth before it was removed | `update_test` `replace` the request with Bearer, Basic or API key auth (`sia-mcp-api-testing`, "Login token") |
+| `… is not allowed: private, loopback, link-local and cloud metadata addresses are blocked.` | The host is private (localhost, 10.x, 192.168.x, a metadata address) | Use a public host, or a project admin turns on the environment's private-network switch (if the server allows it) |
+| `Only http and https URLs can be requested.` | Another URL scheme | Fix the URL or the base URL |
+| `<host> did not resolve to an address.` | DNS: wrong host or `{{API_BASE_URL}}` | Check the environment's base URL |
+| `Request timed out after N ms.` | Slow API or a hung endpoint | A higher `timeoutMs` (capped by the server) only when the API is meant to be slow; otherwise an API or environment issue |
+| `Too many redirects …` / `Redirect from https to http refused: …` | A redirect loop, or a downgrade | Fix the URL; set `followRedirects: false` and assert the redirect status instead |
+| `The request body is larger than N bytes.` | The body exceeds the server limit | Send a smaller body |
+| 409 `"<env>" is a protected environment and this test writes (…)` | A write request on a protected environment, over MCP or `trigger_run` | A person confirms the writes in the web app, or run on an environment that is not protected |
+| `Re-approve writes on "<env>" for this schedule …` | A scheduled run of a write test at a version the schedule did not approve | A person re-approves the schedule in the web app |
+| A self-signed certificate error | The API uses a self-signed certificate | A project admin turns on the environment's self-signed TLS switch |
+| `get_run_exchanges` → `{expired: true}` | Bodies removed after retention | Use the assertion results in `get_run`; rerun for fresh evidence |

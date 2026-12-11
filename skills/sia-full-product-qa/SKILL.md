@@ -12,6 +12,7 @@ The work is done when every model item has a check or flow id, or a stated reaso
 This skill orchestrates. The work itself follows the other skills:
 - **sia-system-model**: the model, its `HOF-` hand-offs, `DATA-` test-data plan and check plan with Coverage.
 - **sia-mcp-website-testing**: recording, building drafts (`create_test`, `create_flow`), suites, schedules, alerts.
+- **sia-mcp-api-testing**: API tests of an app with an HTTP API (`send_api_request`, `save_test` with request steps, `import_api_tests`).
 - **sia-mcp-run-debugging**: every failed run.
 
 References (read when needed):
@@ -73,6 +74,8 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in sia-system-model step 5.
    - Plan like a QA engineer: every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` gets at least one
      **positive** and one **negative** row (Kind column), or a negative row with Coverage `n/a: <why>`.
+   - An app with an HTTP API (its own endpoints, an OpenAPI or Postman file) also gets `API` rows (Type column):
+     its contract, auth refusals and error bodies, built as API tests.
    - Assign each item to a work package. A package is one app area, or one hand-off group, of at most about 8
      checks.
 3. **Checkpoint (the only stop).** Show the user a short page containing:
@@ -93,8 +96,10 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - Each brief contains:
      - the package's `CHK-` / `FLW-` rows,
      - the ids for environment, identity and project,
-     - the rules of `sia-mcp-website-testing`.
-   - Each agent explores live with its own `recordingId`, then builds with `create_test` / `create_flow`.
+     - the rules of `sia-mcp-website-testing`, or for a package of `API` rows the rules of `sia-mcp-api-testing`.
+   - Each agent explores live with its own `recordingId`, then builds with `create_test` / `create_flow`. An API
+     package tries each request with `send_api_request` (or `import_api_tests` from the user's file) and saves with
+     `save_test` (steps), then runs the same draft cycle and the Compare step of `sia-mcp-api-testing`.
    - Each agent returns only `CHK-id → test id, last two run ids, status, blank-text list, [UNVERIFIED] list`
      (format: the pipe line above).
    - With no sub-agent tool, the packages run one after another in the same way.

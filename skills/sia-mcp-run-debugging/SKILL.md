@@ -1,6 +1,6 @@
 ---
 name: sia-mcp-run-debugging
-description: Use when a ShipItAnyway run failed, errored, timed out, is stuck (PENDING, RUNNING, SUSPENDED), is slow, or is flaky — reading get_run evidence, decoding step errors, downloading screenshots and Playwright traces, reproducing in a live recording, healing selectors, and deciding between fixing the check, the site, or the environment. Also use for "why did this run fail", "this check is flaky", "the nightly suite is red". Tools are named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness. For writing new checks, use sia-mcp-website-testing.
+description: Use when a ShipItAnyway run failed, errored, timed out, is stuck (PENDING, RUNNING, SUSPENDED), is slow, or is flaky — reading get_run evidence, decoding step errors, downloading screenshots and Playwright traces, reproducing in a live recording, healing selectors, and deciding between fixing the check, the site, or the environment. Also use for "why did this run fail", "this check is flaky", "the nightly suite is red", and for failed API test runs (get_run_exchanges: requests, responses, expected vs actual). Tools are named mcp__shipitanyway__* or mcp__plugin_sia_shipitanyway__* depending on the harness. For writing new checks, use sia-mcp-website-testing.
 ---
 
 # Debugging ShipItAnyway runs over MCP
@@ -78,6 +78,27 @@ finish_recording()                         # discard: nothing is saved unless yo
 - Identity problems: fix the login check or probe, then `invalidate_identity(identityId)`.
 - Leftover data from a failed create/delete check: delete it before rerunning.
 - **Rerun** with `trigger_run` and confirm PASSED. For a flake, run it 3× and require 3/3.
+
+## API runs
+
+An API test (`engine: API` in `list_tests`) has no browser, screenshot or trace. Its evidence:
+- `get_run(runId)`: the run status, `error` ("Request 3 (POST /orders): …") and per request its status and each
+  assertion with what it expected and what it got.
+- `get_run_exchanges(runId, attempt?)`: every request and response (masked; bodies cut at the stored size and marked
+  `truncated`), timings, and each request's `title` and `expectedResult`. Cleanup requests have `phase: "cleanup"`.
+  After retention it answers `{expired: true, message}`: the bodies are gone, the assertion results in `get_run` stay.
+  Rerun for fresh evidence.
+
+Read the first failed request, then compare its `expectedResult` and assertions with the response:
+
+| Bucket | Signs | Fix |
+|---|---|---|
+| Test bug | The response is right per the spec or the expected result, the assertion is wrong (a stale value, a wrong JSON path, an exact match on a generated id or a timestamp); `{{X}} is not set.` | Fix the assertion or the variable with `update_test`. Never loosen an assertion only to make it pass |
+| API bug | The response contradicts the spec or the test's `expectedResult` (wrong status, missing field, 500) | Leave the test failing, quarantine it if it blocks a suite, and report it with the exchange (request, expected, actual) |
+| Environment | Network refusal, timeout, TLS error, 401 from an expired `{{API_TOKEN}}`, a protected-environment refusal | Fix the environment (variables, flags via a project admin), not the test |
+
+A run that passed can still hide a mismatch: when a response disagrees with its `expectedResult`, the assertions miss
+something. Add the assertion, or report the API bug. Error messages: `references/error-catalog.md`, "API tests".
 
 ## Failed at one screen size
 

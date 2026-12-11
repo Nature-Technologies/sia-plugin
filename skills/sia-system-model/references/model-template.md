@@ -111,7 +111,8 @@ positive and one negative flow in the check plan (or a negative with `n/a: <why>
 
 | ID | From app · role · action | To app · role · observable outcome | Source | Status | Flow |
 |---|---|---|---|---|---|
-| HOF-1 | Storefront · customer · places an order | Back office · staff · order shows in Orders with status Pending | code:src/api/orders.ts:60 | Confirmed | FLW-1 |
+| HOF-1 | Storefront · customer · places an order | Back office · staff · order shows in Orders with status Pending | code:src/api/orders.ts:60 | Confirmed | CHK-8 | Order API refuses a request without a token | negative | API | CAP-order-cancel | — (no auth) | — | API test, status + error body | P2 | pass | | |
+| FLW-1 |
 
 ## Test data plan
 
@@ -150,19 +151,21 @@ Needs from SIA:
 
 Example shown after build: at plan time every Coverage cell is empty.
 
-| ID | Check | Kind | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | Coverage | SIA test id |
-|---|---|---|---|---|---|---|---|---|---|---|
-| CHK-1 | Customer cancels a pending order | positive | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
-| CHK-2 | Paid order has no Cancel | negative | CAP-order-cancel, ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
-| CHK-3 | Outsider can't open another tenant's order | negative | matrix outsider | outsider | — | direct URL | P1 | pass | | |
-| CHK-4 | Quantity above 10 refused with the limit message | negative | RULE-qty-max | customer | case: 11 | data cases | P2 | pass | | |
-| CHK-5 | Admin refunds a paid order | positive | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
-| CHK-6 | Quantity of exactly 10 is accepted | positive | RULE-qty-max | customer | case: 10 | data cases | P2 | pass | | |
-| CHK-7 | Refund above the paid amount refused | negative | CAP-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P2 | pass | blocked: needs a writable test account | |
-| FLW-1 | Order placed in Storefront shows in Back office | positive | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
-| FLW-2 | Order cancelled in Storefront can't be shipped in Back office | negative | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P2 | pass | | |
+| ID | Check | Kind | Type | Covers | Role (identity) | Data / cases | SIA features | Priority | Expect | Coverage | SIA test id |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| CHK-1 | Customer cancels a pending order | positive | browser | CAP-order-cancel, ST-order-cancel, REQ-7 | customer | order-{{RUN_ID}} | RUN_ID cleanup, retryCount 0 | P1 | pass | | |
+| CHK-2 | Paid order has no Cancel | negative | browser | CAP-order-cancel, ST-order-cancel-paid, REQ-7 | customer | — | — | P1 | **fail (Conflict)** | known bug: BUG-12 | |
+| CHK-3 | Outsider can't open another tenant's order | negative | browser | matrix outsider | outsider | — | direct URL | P1 | pass | | |
+| CHK-4 | Quantity above 10 refused with the limit message | negative | browser | RULE-qty-max | customer | case: 11 | data cases | P2 | pass | | |
+| CHK-5 | Admin refunds a paid order | positive | browser | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
+| CHK-6 | Quantity of exactly 10 is accepted | positive | browser | RULE-qty-max | customer | case: 10 | data cases | P2 | pass | | |
+| CHK-7 | Refund above the paid amount refused | negative | browser | CAP-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P2 | pass | blocked: needs a writable test account | |
+| FLW-1 | Order placed in Storefront shows in Back office | positive | browser | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
+| FLW-2 | Order cancelled in Storefront can't be shipped in Back office | negative | browser | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P2 | pass | | |
 
-Kind is `positive` or `negative`. Every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` has at least one row
+Kind is `positive` or `negative`. Type is `browser` (a check or flow through the pages) or `API` (an API test of
+request steps, built with sia-mcp-api-testing): an app with an HTTP API gets API rows for its contract (status, body,
+errors, auth) next to the browser rows for what people do. Every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-` has at least one row
 of each kind; a negative that truly does not apply is still a row, with Coverage `n/a: <why>`. A negative's
 expected result quotes the refusal message seen (never invented), or is `[UNVERIFIED]`.
 
