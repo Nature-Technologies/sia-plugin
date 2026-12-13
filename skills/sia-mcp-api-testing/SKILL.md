@@ -25,9 +25,12 @@ Send a file as a request body, or check what a response returns, with the API fi
 1. `upload_api_file(projectId, path)` streams a local file and waits until it is ready; it returns `fileId`, `size`,
    `sha256`. `list_api_files` / `get_api_file(projectId, fileId)` show the files and which tests use each.
 2. Use the id: body `{type: "file", fileId, contentType?}` sends the file as the whole body; a multipart file part is
-   `{name, fileId}` (the id may be a `{{VAR}}`, so one test runs with another file per environment or data case).
+   `{name, fileId}` (the id may be a `{{VAR}}`, so one test runs with another file per data case). Keep file ids in
+   the request or the test's data cases: an id kept only in an environment variable is not protected from deletion
+   or expiry.
 3. Check a download with `bodySize` and `bodySha256` assertions (the hash comes from the file you uploaded or from the
-   spec, never a guess). `saveResponse: true` stores the response body as a file (unmasked, a person can download it).
+   spec, never a guess). `saveResponse: true` stores the response body as a run file with the run (unmasked, a person can download it from
+   the run; it is not an API file and `list_api_files` does not show it).
 4. `delete_api_file` is refused while a test uses the file ("File is used by n test(s): names."); edit those tests
    first. A file expires after a period of no use: the run fails with "File "name" expired on YYYY-MM-DD; upload it
    again."; upload again and use the new id.

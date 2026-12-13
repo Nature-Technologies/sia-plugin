@@ -36,10 +36,10 @@ A request step has no `selector`, `value`, `expected`, `frame` or `options`.
 | `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` |
 | `url` | A path joined to the test's base URL (`/orders/{{orderId}}`) or a full `http(s)` URL, which ignores the base URL |
 | `query`, `headers` | Lists of `{key, value, enabled?}`; `enabled: false` keeps a row without sending it. App default headers (`apiSettings.headers`) are added when the request has no enabled header of that name |
-| `body` | `{type: "none"}`, `{type: "json", text}` (JSON as text), `{type: "form", fields}`, `{type: "multipart", fields}` (a field may carry `file: {name, fileId?}`: an API file id from `upload_api_file`, or `{{VAR}}`), `{type: "file", fileId, contentType?}` (the whole body is the file; `fileId` may be `{{VAR}}`), `{type: "raw", text, contentType}` |
+| `body` | `{type: "none"}`, `{type: "json", text}` (JSON as text), `{type: "form", fields}`, `{type: "multipart", fields}` (a field may carry `file: {name, fileId?}`: an API file id from `upload_api_file`, or `{{VAR}}` from a data case), `{type: "file", fileId, contentType?}` (the whole body is the file; `fileId` may be `{{VAR}}` from a data case; an id kept only in an environment variable is not protected from deletion or expiry), `{type: "raw", text, contentType}` |
 | `auth` | `{type: "none"}`, `{type: "bearer", token}`, `{type: "basic", username, password}`, `{type: "apiKey", in: "header" \| "query", name, value}`. Values are `{{VARS}}`, never literals. There is no Login auth |
 | `timeoutMs` | At least 100; capped by the server (default cap 120000). Unset: the app's `apiSettings.timeoutMs`, else the server default (30000) |
-| `saveResponse` | `true` stores the final response body as an API file (kept unmasked: a person with access can download it). Unset: not stored |
+| `saveResponse` | `true` stores the final response body as a run file, saved with the run (kept unmasked: a person with access can download it from the run). It is not an API file: `list_api_files` does not list it. Unset: not stored |
 | `followRedirects` | Unset: the app's `apiSettings.followRedirects`, else redirects are followed (at most a few; https to http is refused) |
 
 ## `assertions` (at most 50 per request)

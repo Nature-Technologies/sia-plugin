@@ -78,7 +78,7 @@ See **sia-mcp-api-testing** for the workflow and the request step fields.
 | Tool | Parameters | Notes |
 |---|---|---|
 | `send_api_request` | `projectId, step, environmentId?, baseUrl?, variables?, testId?, dataCaseName?` | Needs `checks:edit`. Sends one request step now (nothing is saved) and returns the masked request, the response, each assertion's result and the extracted values. Pass the `variables` a send returned to the next one; secret extracts come back sealed (valid 30 minutes). 30 sends a minute. A write on a `protected` environment is refused (409) |
-| `upload_api_file` | `projectId, path` | Needs `checks:edit`. Streams a local file into the API file store (hashed first, sent in parts) and waits until it is `ready`: returns `{fileId, size, sha256, status}`. Use the `fileId` as a `file` body or a multipart file part |
+| `upload_api_file` | `projectId, path` | Needs `checks:read` and `checks:edit` (it polls `get_api_file`). Streams a local file into the API file store (hashed first, sent in parts) and waits until it is `ready`: returns `{fileId, size, sha256, status}`. Use the `fileId` as a `file` body or a multipart file part |
 | `list_api_files` | `projectId` | Needs `checks:read`. The app's files: id, filename, size, status, sha256, expiry, `usedBy` count |
 | `get_api_file` | `projectId, fileId` | Needs `checks:read`. One file with `usedBy`: the tests that reference it |
 | `delete_api_file` | `projectId, fileId` | Needs `checks:edit`. Refused (409) while a test uses the file |

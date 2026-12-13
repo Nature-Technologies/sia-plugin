@@ -87,7 +87,7 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | `File "name" is not ready (status).` | The request uses a file still uploading or verifying, or one that failed | Wait for `get_api_file` to show `ready`, or upload it again |
 | `File "name" expired on YYYY-MM-DD; upload it again.` | The file was unused past its retention | `upload_api_file` again and use the new `fileId` in the request |
 | `API file not found or not accessible: <id>` | The `fileId` is wrong, belongs to another app, or was deleted | `list_api_files` and use an id from this app; upload it again if it was deleted |
-| `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun or resume needs a file that was deleted or expired | Upload it again, update the request's `fileId`, run the test again |
+| `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun needs a file that was deleted or expired (only a rerun checks its input files) | Upload it again, update the request's `fileId`, run the test again |
 | `File is used by N test(s): names.` (409, at most 5 names, then `…`) | `delete_api_file` on a file a test still uses | `update_test` those tests to another file first, then delete |
 | `File storage is unavailable.` (503) | The storage service is down or misconfigured | An environment problem: tell an admin; retry later |
 | `No data moved for N ms.` | An upload or download stalled | Retry; check the network or the storage service |
