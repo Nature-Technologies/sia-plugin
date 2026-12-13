@@ -8,10 +8,10 @@ the tool's schema, trust the schema.
 
 | Tool | Parameters | Returns |
 |---|---|---|
-| `list_projects` | – | projects you can access, with their `description` |
-| `list_environments` | `projectId` | environments with variable **keys** (values never returned), plus `allowDataChanges`, `dataChangeOrigins` and `isProduction` |
+| `list_projects` | – | projects you can access, with their `description` and `apiSettings` (the app's API test defaults: `baseUrl`, `timeoutMs`, `followRedirects`, `headers`; `null` when none) |
+| `list_environments` | `projectId` | environments with variable **keys** (values never returned), plus `allowDataChanges`, `dataChangeOrigins`, `isProduction`, and for API tests `protected` (write requests need a person's confirmation), `allowPrivateNetwork` and `allowSelfSignedTls` (all read-only; missing reads `false`) |
 | `get_environment` | `environmentId, projectId?` | one environment, keys only, with the same three fields. `projectId` is needed to read a product environment shared with that project. `allowDataChanges: true` means a project admin allowed writes there (on `dataChangeOrigins` only); only a project admin can change it, in the web app, never through MCP |
-| `list_tests` | `projectId?` | `{id, name, url, mode, goal, description, missingText}` per check; `mode` is AUTOMATED, MANUAL or HYBRID; `missingText` counts the empty goal/description/step text |
+| `list_tests` | `projectId?` | `{id, name, url, mode, engine, goal, description, missingText}` per check; `engine` is `BROWSER`, `API` (an API test: see sia-mcp-api-testing) or `UI` (a UI test: see "UI tests and layout rules"); `mode` is AUTOMATED, MANUAL or HYBRID; `missingText` counts the empty goal/description/step text |
 | `find_missing_text` | `projectId` or `productId` (exactly one) | Read-only. Per scope: the app/product (description) and every check/flow that lacks a goal, description or step title/description, with 0-based step indices. Run it when you start work; see `describe-existing.md` |
 | `get_test` | `testId` | full check: goal, mode, steps (with indices and people fields), identity, retries, quarantine, data cases (secrets masked) |
 | `list_suites` | `projectId` | suites with their check ids |
@@ -42,7 +42,7 @@ The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `asse
 | `switch_to_tab` | `index` | 0-based tab, in the order tabs opened (`observe` shows "tab N of M"). Use after a page closed its own tab |
 | `close_tab` | – | Closes the active tab and returns to the previous one |
 | `save_value` | `name, source=text\|value\|attribute\|url, selector?, attribute?, frame?, timeout?` | Reads text, an input value, an attribute or the URL into `{{name}}` for later steps. The value is treated as a secret and never returned. `selector` is not used with `url`; `attribute` only with `attribute`. `RUN_ID` and `RESUME_URL` are reserved names |
-| `save_test` | `name, goal, description, environmentId?, device?` | Finishes an active recording automatically and creates the check. `goal` (what it proves) and `description` (what it does) are required. The result lists `warnings` for steps without a title or description |
+| `save_test` | `name, goal, description, environmentId?, device?` (recording) or `projectId, url, steps, name, goal, description, environmentId?` (from steps) | Finishes an active recording automatically and creates the check. With `steps` it creates the check from them instead (an API test: every step a request step, `url` its base URL such as `{{API_BASE_URL}}`), saved as is: not quarantined, no `[DRAFT] ` prefix, no run. `goal` (what it proves) and `description` (what it does) are required. The result lists `warnings` for steps without a title or description |
 
 Every recording action returns the new page view: read it before the next action.
 
@@ -70,6 +70,17 @@ whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
 | `set_test_data_case` | `testId, name, variables?, deleteKeys?, secretKeys?, enabled?` | Creates or updates a data case; secret keys are encrypted and never returned |
 | `delete_test_data_case` | `testId, name` | |
 | `accept_healed_selector` | `runId, stepIndex` | Writes a selector the run healed back into the check (see the debugging skill) |
+
+## API tests
+
+See **sia-mcp-api-testing** for the workflow and the request step fields.
+
+| Tool | Parameters | Notes |
+|---|---|---|
+| `send_api_request` | `projectId, step, environmentId?, baseUrl?, variables?, testId?, dataCaseName?` | Needs `checks:edit`. Sends one request step now (nothing is saved) and returns the masked request, the response, each assertion's result and the extracted values. Pass the `variables` a send returned to the next one; secret extracts come back sealed (valid 30 minutes). 30 sends a minute. A write on a `protected` environment is refused (409) |
+| `import_api_tests` | `projectId, source=openapi\|postman\|curl\|sia, text, groupBy?, schemas?, create?` | Needs `checks:edit`. `create: false` previews the drafts (`notes`, `issues`); otherwise creates every draft without issues, at most 20 per call, and returns `created` and `notCreated`. `groupBy` and `schemas` are OpenAPI only |
+| `get_run_exchanges` | `runId, attempt?` | Needs `runs:read`. Every request and response of an API run attempt (latest by default), masked, with timings and each request's `title` and `expectedResult`. After retention: `{expired: true, message}` |
+| `update_app` | `projectId, description?, overwrite?, apiSettings?` | Needs `project:manage` (not in the plugin preset). `apiSettings` replaces the app's API test defaults whole; `null` clears |
 
 ## Identities (saved logins)
 

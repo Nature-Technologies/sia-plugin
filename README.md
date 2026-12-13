@@ -13,6 +13,10 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     and product flows across apps and logins
     (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products,
     describing existing checks).
+  - `sia-mcp-api-testing`: write API tests (request steps, no browser) by trying requests with
+    `send_api_request` or importing an OpenAPI, Postman, cURL or SIA JSON file, chain a login token, clean up, poll,
+    then prove them with runs and compare each request's expected result with the response (references: request
+    steps, patterns, import).
   - `sia-mcp-run-debugging`: find out why a run failed, hung or flaked, from its steps, screenshots and trace, including UI test problems and picture changes
     (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
   - `sia-full-product-qa`: test a whole product or app end to end from one request: triage, a model of every app
@@ -60,7 +64,8 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `checks:read` + `runs:trigger` | `test_layout_rules` (try layout rules on a screen without saving them) |
    | `checks:read` + `layouts:edit` | `set_layout_rules` (save the layout rules of a project, needs `baseVersion` from `get_layout_rules`) |
-   | `runs:read` | `list_runs`, `get_run`, `get_run_batch` |
+   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON) |
+   | `runs:read` | `list_runs`, `get_run`, `get_run_batch`, `get_run_exchanges` (an API run's requests and responses, masked) |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |
    | `flows:read` / `flows:edit` | read flows / create, record, change and delete flows (`save_flow` also needs `checks:edit`) |
    | `runs:trigger` | `trigger_run`, `run_flow`, `trigger_product_run`, `resume_run`, `cancel_run`, `get_resume_url`, `invalidate_identity` |
