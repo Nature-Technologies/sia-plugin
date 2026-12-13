@@ -81,3 +81,16 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | `Re-approve writes on "<env>" for this schedule …` | A scheduled run of a write test at a version the schedule did not approve | A person re-approves the schedule in the web app |
 | A self-signed certificate error | The API uses a self-signed certificate | A project admin turns on the environment's self-signed TLS switch |
 | `get_run_exchanges` → `{expired: true}` | Bodies removed after retention | Use the assertion results in `get_run`; rerun for fresh evidence |
+| `File is larger than N bytes.` (413) | An upload or content PUT is over the file size limit | Send a smaller file, or ask an admin to raise the limit |
+| `Uploaded size N does not match the declared size M.` | The file changed while uploading, or the upload was cut | Upload it again; do not edit the file during the upload |
+| `Checksum does not match: expected X, got Y.` | The stored content has another SHA-256 than the one declared | Upload it again; check the file did not change on disk |
+| `File "name" is not ready (status).` | The request uses a file still uploading or verifying, or one that failed | Wait for `get_api_file` to show `ready`, or upload it again |
+| `File "name" expired on YYYY-MM-DD; upload it again.` | The file was unused past its retention | `upload_api_file` again and use the new `fileId` in the request |
+| `API file not found or not accessible: <id>` | The `fileId` is wrong, belongs to another app, or was deleted | `list_api_files` and use an id from this app; upload it again if it was deleted |
+| `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun or resume needs a file that was deleted or expired | Upload it again, update the request's `fileId`, run the test again |
+| `File is used by N test(s): names.` (409, at most 5 names, then `…`) | `delete_api_file` on a file a test still uses | `update_test` those tests to another file first, then delete |
+| `File storage is unavailable.` (503) | The storage service is down or misconfigured | An environment problem: tell an admin; retry later |
+| `No data moved for N ms.` | An upload or download stalled | Retry; check the network or the storage service |
+| `The response is larger than N bytes.` | The response is over the response size limit | Test a smaller response; use `bodySize` on a ranged or smaller resource |
+| `response cut at N bytes; turn on Save response as file to check its hash` | A `bodySha256` assertion on a response cut at the stored size | Set `saveResponse: true` on that request |
+| `Stored as received, not masked.` | Note on a saved response file: nothing is hidden in it | Do not save a response that holds secrets; a person with access can download it |
