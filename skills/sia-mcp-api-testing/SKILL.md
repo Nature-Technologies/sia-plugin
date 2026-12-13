@@ -32,6 +32,8 @@ Send a file as a request body, or check what a response returns, with the API fi
    first. A file expires after a period of no use: the run fails with "File "name" expired on YYYY-MM-DD; upload it
    again."; upload again and use the new id.
 
+If `upload_api_file` fails while completing, the upload is not aborted (it may still finish): check `get_api_file` before uploading again.
+
 Never put a secret or personal data in an uploaded file you do not need; files are stored as received.
 
 ## Never make things up
