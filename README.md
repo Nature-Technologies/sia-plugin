@@ -64,7 +64,8 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `checks:read` + `runs:trigger` | `test_layout_rules` (try layout rules on a screen without saving them) |
    | `checks:read` + `layouts:edit` | `set_layout_rules` (save the layout rules of a project, needs `baseVersion` from `get_layout_rules`) |
-   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON) |
+   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON), `upload_api_file` (a local file into the API file store; also needs `checks:read`), `delete_api_file` |
+   | `checks:read` (API files) | `list_api_files`, `get_api_file` (with the tests that use the file) |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch`, `get_run_exchanges` (an API run's requests and responses, masked) |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |
    | `flows:read` / `flows:edit` | read flows / create, record, change and delete flows (`save_flow` also needs `checks:edit`) |

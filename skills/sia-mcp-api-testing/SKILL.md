@@ -19,6 +19,26 @@ Pages a person uses → **sia-mcp-website-testing**. An app with both a UI and a
 do, API tests for the contract (status, body, errors, auth). A failed or slow API run → **sia-mcp-run-debugging**.
 If `.sia/system-model.md` exists, build its check-plan rows whose type is API and record each saved test id there.
 
+## Files
+
+Send a file as a request body, or check what a response returns, with the API file store:
+1. `upload_api_file(projectId, path)` streams a local file and waits until it is ready; it returns `fileId`, `size`,
+   `sha256`. `list_api_files` / `get_api_file(projectId, fileId)` show the files and which tests use each.
+2. Use the id: body `{type: "file", fileId, contentType?}` sends the file as the whole body; a multipart field
+   carries `file: {name, fileId}` beside its `key` (the id may be a `{{VAR}}`, so one test runs with another file per data case). Keep file ids in
+   the request or the test's data cases: an id kept only in an environment variable is not protected from deletion
+   or expiry.
+3. Check a download with `bodySize` and `bodySha256` assertions (the hash comes from the file you uploaded or from the
+   spec, never a guess). `saveResponse: true` stores the response body as a run file with the run (unmasked, a person can download it from
+   the run; it is not an API file and `list_api_files` does not show it).
+4. `delete_api_file` is refused while a test uses the file ("File is used by n test(s): names."); edit those tests
+   first. A file expires after a period of no use: the run fails with "File "name" expired on YYYY-MM-DD; upload it
+   again."; upload again and use the new id.
+
+If `upload_api_file` fails while completing, the upload is not aborted (it may still finish): check `get_api_file` before uploading again.
+
+Never put a secret or personal data in an uploaded file you do not need; files are stored as received.
+
 ## Never make things up
 
 An expected status, body value, header or message comes only from:
@@ -67,7 +87,7 @@ and goes in your report.
 - `list_tests(projectId)` → each test's `engine` (`API`, `BROWSER` or `UI`). Read a similar API test with `get_test` first and
   reuse its base URL, auth and variables.
 - `find_missing_text(projectId)` as in the website skill: fill the gaps in what you touch.
-- The server shows only the tools your token allows. `send_api_request` and `import_api_tests` need `checks:edit`;
+- The server shows only the tools your token allows. `send_api_request`, `import_api_tests`, `upload_api_file` and `delete_api_file` need `checks:edit`; `list_api_files` and `get_api_file` need `checks:read`;
   `get_run_exchanges` needs `runs:read`. If one is missing, say so once and continue with what you have.
 
 ### 2. Prepare

@@ -36,9 +36,10 @@ A request step has no `selector`, `value`, `expected`, `frame` or `options`.
 | `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` |
 | `url` | A path joined to the test's base URL (`/orders/{{orderId}}`) or a full `http(s)` URL, which ignores the base URL |
 | `query`, `headers` | Lists of `{key, value, enabled?}`; `enabled: false` keeps a row without sending it. App default headers (`apiSettings.headers`) are added when the request has no enabled header of that name |
-| `body` | `{type: "none"}`, `{type: "json", text}` (JSON as text), `{type: "form", fields}`, `{type: "multipart", fields}` (a field may carry `file: {name, fixtureId?}`; fixtures from `list_fixtures`), `{type: "raw", text, contentType}` |
+| `body` | `{type: "none"}`, `{type: "json", text}` (JSON as text), `{type: "form", fields}`, `{type: "multipart", fields}` (a field may carry `file: {name, fileId?}`: an API file id from `upload_api_file`, or `{{VAR}}` from a data case), `{type: "file", fileId, contentType?}` (the whole body is the file; `fileId` may be `{{VAR}}` from a data case; an id kept only in an environment variable is not protected from deletion or expiry), `{type: "raw", text, contentType}` |
 | `auth` | `{type: "none"}`, `{type: "bearer", token}`, `{type: "basic", username, password}`, `{type: "apiKey", in: "header" \| "query", name, value}`. Values are `{{VARS}}`, never literals. There is no Login auth |
 | `timeoutMs` | At least 100; capped by the server (default cap 120000). Unset: the app's `apiSettings.timeoutMs`, else the server default (30000) |
+| `saveResponse` | `true` stores the final response body as a run file, saved with the run (kept unmasked: a person with access can download it from the run). It is not an API file: `list_api_files` does not list it. Unset: not stored |
 | `followRedirects` | Unset: the app's `apiSettings.followRedirects`, else redirects are followed (at most a few; https to http is refused) |
 
 ## `assertions` (at most 50 per request)
@@ -51,6 +52,8 @@ A request step has no `selector`, `value`, `expected`, `frame` or `options`.
 | `body` | `path` (starts with `$`, e.g. `$.items[0].id`), `op`, `expected?`, `tolerance?` | `op`: `equals`, `contains`, `exists`, `notExists`, `type`, `matches` (a pattern, text values only), `gt`, `gte`, `lt`, `lte`, `between` (`[low, high]`), `approx` (with `tolerance`) |
 | `text` | `op`: `contains` \| `notContains`; `expected` | The raw body text |
 | `schema` | `schema`: a JSON Schema as JSON text | The whole body against the schema |
+| `bodySize` | `op`: `equals` \| `lessThan` \| `between`; `expected`: bytes, or `[low, high]` for `between` | Counted over every byte received, so it works for downloads |
+| `bodySha256` | `op`: `equals`; `expected`: 64 hex characters or a `{{var}}` | Hash of the whole body. When the response was cut at the size limit: "response cut at N bytes; turn on Save response as file to check its hash" |
 
 Assert what you observed: the status, the fields that carry the meaning, their types. Do not assert the whole body,
 timestamps or generated ids by value.
