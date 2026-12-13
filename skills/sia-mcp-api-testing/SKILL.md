@@ -24,8 +24,8 @@ If `.sia/system-model.md` exists, build its check-plan rows whose type is API an
 Send a file as a request body, or check what a response returns, with the API file store:
 1. `upload_api_file(projectId, path)` streams a local file and waits until it is ready; it returns `fileId`, `size`,
    `sha256`. `list_api_files` / `get_api_file(projectId, fileId)` show the files and which tests use each.
-2. Use the id: body `{type: "file", fileId, contentType?}` sends the file as the whole body; a multipart file part is
-   `{name, fileId}` (the id may be a `{{VAR}}`, so one test runs with another file per data case). Keep file ids in
+2. Use the id: body `{type: "file", fileId, contentType?}` sends the file as the whole body; a multipart field
+   carries `file: {name, fileId}` beside its `key` (the id may be a `{{VAR}}`, so one test runs with another file per data case). Keep file ids in
    the request or the test's data cases: an id kept only in an environment variable is not protected from deletion
    or expiry.
 3. Check a download with `bodySize` and `bodySha256` assertions (the hash comes from the file you uploaded or from the
