@@ -111,8 +111,7 @@ positive and one negative flow in the check plan (or a negative with `n/a: <why>
 
 | ID | From app · role · action | To app · role · observable outcome | Source | Status | Flow |
 |---|---|---|---|---|---|
-| HOF-1 | Storefront · customer · places an order | Back office · staff · order shows in Orders with status Pending | code:src/api/orders.ts:60 | Confirmed | CHK-8 | Order API refuses a request without a token | negative | API | CAP-order-cancel | — (no auth) | — | API test, status + error body | P2 | pass | | |
-| FLW-1 |
+| HOF-1 | Storefront · customer · places an order | Back office · staff · order shows in Orders with status Pending | code:src/api/orders.ts:60 | Confirmed | FLW-1 |
 
 ## Test data plan
 
@@ -160,6 +159,7 @@ Example shown after build: at plan time every Coverage cell is empty.
 | CHK-5 | Admin refunds a paid order | positive | browser | CAP-order-refund, ST-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P1 | pass | blocked: needs a writable test account | |
 | CHK-6 | Quantity of exactly 10 is accepted | positive | browser | RULE-qty-max | customer | case: 10 | data cases | P2 | pass | | |
 | CHK-7 | Refund above the paid amount refused | negative | browser | CAP-order-refund | admin | order-{{RUN_ID}} | RUN_ID cleanup | P2 | pass | blocked: needs a writable test account | |
+| CHK-8 | Order API refuses a request without a token | negative | API | CAP-order-cancel | — (no auth) | — | API test, status + error body | P2 | pass | | |
 | FLW-1 | Order placed in Storefront shows in Back office | positive | browser | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P1 | pass | | |
 | FLW-2 | Order cancelled in Storefront can't be shipped in Back office | negative | browser | HOF-1 | customer, then staff | order-{{RUN_ID}} | flow, RUN_ID cleanup | P2 | pass | | |
 
