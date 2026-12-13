@@ -64,7 +64,7 @@ and goes in your report.
   - `allowPrivateNetwork`: private and loopback hosts (localhost, 10.x, 192.168.x) are reachable only when true.
   - `allowSelfSignedTls`: self-signed certificates are accepted only when true.
   Only a project admin changes these flags, in the web app, never through MCP.
-- `list_tests(projectId)` → each test's `engine` (`API` or `BROWSER`). Read a similar API test with `get_test` first and
+- `list_tests(projectId)` → each test's `engine` (`API`, `BROWSER` or `UI`). Read a similar API test with `get_test` first and
   reuse its base URL, auth and variables.
 - `find_missing_text(projectId)` as in the website skill: fill the gaps in what you touch.
 - The server shows only the tools your token allows. `send_api_request` and `import_api_tests` need `checks:edit`;
