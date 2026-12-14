@@ -1,6 +1,6 @@
-# `.sia/triage.md`, `.sia/plan.md` and `.sia/coverage.md`
+# `.sia/triage.md`, `.sia/crawls.md`, `.sia/plan.md` and `.sia/coverage.md`
 
-The three files the orchestrator writes, in the user's project under `.sia/`. Names only, never secret values.
+The four files the orchestrator writes, in the user's project under `.sia/`. Names only, never secret values.
 Ids (`CHK-`, `FLW-`, `HOF-`, `DATA-`, `BUG-`, `WP-`) stay stable across reruns: never renumber.
 
 ## `.sia/triage.md` (phase 0)
@@ -45,6 +45,27 @@ From the phase-5 health pass; phase 7 copies them into the follow-ups of `.sia/c
 - leaves data: Creates an order (<testId>) → /api/orders
 ````
 
+## `.sia/crawls.md` (phase 1a)
+
+One row per app and role crawled. The orchestrator fills it from `crawl_app` and `get_crawl` (never from element
+lists), and adds Modelled screens from each model agent's `INV` after phase 1b.
+
+````markdown
+# Crawls: <product>
+
+Date: <YYYY-MM-DD> · Mode: safe (no data changes) · Crawler: <enabled / not available (older server) / not enabled on the server>
+
+| App | Role (identity) | Environment | Crawl | Status | Screens | Elements | Modelled screens | Note |
+|---|---|---|---|---|---|---|---|---|
+| Storefront | Customer (<identityId>) | <environmentId> | <crawlId> | COMPLETED | 12 | 140 | 12 | |
+| Storefront | Guest buyer (<identityId>) | <environmentId> | <crawlId> | PARTIAL | 9 | 88 | 9 | stopped: maxScreens |
+| Back office | Admin (<identityId>) | <environmentId> | <crawlId> | COMPLETED | 20 | 310 | 20 | hint: /reports loads by POST /api/reports/search (question) |
+| Back office | Support (<identityId>) | <environmentId> | <crawlId> | FAILED | – | – | – | blocked: crawl failed: login failed |
+````
+
+An app that was not crawled has one row with Status `not allowed`, `not available (older server)` or `not enabled
+on the server`.
+
 ## `.sia/plan.md` (phase 3, the checkpoint page)
 
 Short enough to read in two minutes. The full rows stay in `.sia/system-model.md`; this page summarises them.
@@ -52,7 +73,8 @@ Short enough to read in two minutes. The full rows stay in `.sia/system-model.md
 ````markdown
 # Test plan: <product> (awaiting your approval)
 
-Reply once with: approve (or changes), which DATA- accounts may write, your reading of each Conflict, and an alert
+Reply once with: approve (or changes), which DATA- accounts may write, your reading of each Conflict, your answer
+to each crawl question in the Inventory table, and an alert
 channel type (slack or telegram) and name (optional; never paste the webhook URL or bot token here). After that
 the build runs without further questions.
 
@@ -65,6 +87,21 @@ the build runs without further questions.
 
 Every CAP, form, RULE, ST transition and HOF has a positive and a negative check, or a negative marked
 `n/a: <why>`.
+
+## Inventory (crawl)
+
+Copied from `.sia/crawls.md`: what the safe crawler found per app and role, and how much of it the model holds.
+
+| App | Role | Status | Screens | Elements | Modelled screens | Note |
+|---|---|---|---|---|---|---|
+| Storefront | Customer | COMPLETED | 12 | 140 | 12 | |
+| Storefront | Guest buyer | PARTIAL | 9 | 88 | 9 | stopped: maxScreens |
+| Back office | Admin | COMPLETED | 20 | 310 | 20 | /reports loads by POST /api/reports/search: may a later crawl read it? (your answer) |
+| Back office | Support | blocked: crawl failed: login failed | – | – | explored by hand | fix this login in the web app |
+
+Blocked roles were modelled from the code and by hand; their elements are not counted until a crawl succeeds.
+An app not crawled at all: one row with Status `not allowed`, `not available (older server)` or `not enabled on
+the server`, and Modelled screens `explored by hand`.
 
 ## Conflicts and Req-only gaps
 
@@ -167,7 +204,7 @@ One block per app and login that was crawled, from `get_ui_coverage` (its `scree
 screen, every element still `untested` with its `EL-` row, every exclusion with its reason, and every element whose
 only check is a known bug, blocked or manual as `pending CHK-n (known bug / blocked / manual)`. Pending elements do
 not block done; untested ones block it until the single extra round of phase 7, after which they are follow-ups.
-Without the crawler write "Not crawled (crawler not enabled)".
+For an app or role that was not crawled write "Not crawled (<reason from `.sia/crawls.md`>)".
 
 ```markdown
 ### Storefront — as Customer
