@@ -269,6 +269,18 @@ pipeline ends there instead of looping. An untested element whose only check is 
 (its `pending` list in `get_ui_coverage`, or its row's Coverage) gets no new check: list it in `.sia/coverage.md` as
 `EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then send the final message.
 
+## Screen states (ShipItAnyway #115)
+
+When `list_screen_states` is in your tool list, call it after the phase 7 coverage call for every crawled app and
+login (same `environmentId` and `identityId`), and write its `lines` into `.sia/coverage.md` under **Screen states**.
+- Each `missing` state is a plan row: `DATA-` setup when its `needs` can be met on an environment with
+  `allowDataChanges: true` and a cleared `DATA-` account (then `crawl_app` with its `stateId` and call
+  `list_screen_states` again), otherwise Coverage `blocked: needs data in state <name>` with its reason.
+- Each `crawled` state with untested elements: `get_ui_coverage(..., stateId)` gives the `EL-` rows (phase 7 rule).
+- Expected-absent controls are not gaps: they back the forbidden-transition negative rows.
+- Done needs every state `covered`, or listed with its reason (`blocked: needs data in state <name>`, or a
+  follow-up); a state with no row in `.sia/coverage.md` means not done. Without the tool, say so in the final message.
+
 ## Done rule
 
 `.sia/coverage.md` has no empty Coverage cell, every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`

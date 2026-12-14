@@ -81,6 +81,22 @@ safe crawler instead of clicking around (details: `references/extraction-guide.m
 - If the tool answers "not enabled", or there is no identity for a role, fall back to the exploration below and
   say so (which roles were crawled and which were explored by hand).
 
+**Screen states (ShipItAnyway #115).** A crawl sees only the data that happens to exist, so controls that appear in
+one state only (Refund on a Paid order, "Create your first order" on an empty list, Retry on a failed load) are
+missed. If `set_screen_state` is in your tool list, once the `ST-` states are known (item 5 below):
+1. For each screen that shows an entity with `ST-` states, call `set_screen_state(projectId, screen, name, kind:
+   'status', modelStateId: 'ST-…')` per state, with a `url` that shows a record (or a filtered list) in that state
+   when one exists, a `marker` (the status text the page shows) and `dataNeeded` in plain words ("an order in status
+   Paid"). For each list screen, add `kind: 'empty'` and `kind: 'error'` states with `stubs` (`respond: { status:
+   200, body: '[]' }` for empty, `{ status: 500 }` or `'abort'` for error, `'hang'` for loading) on the endpoint the
+   code or the network log shows it reads. Only GET/HEAD can be stubbed.
+2. A state that only a check can create gets `setupTestId` only when its `DATA-` account is cleared for writing and
+   the environment has `allowDataChanges: true`; otherwise leave it without one: it shows as `missing` with what it needs.
+3. `crawl_app(projectId, environmentId?, identityId?, stateId)` for every state that can be reached, then
+   `list_screen_states` for the grid. Elements found only in one state are listed under that `ST-` state with source
+   `crawl:<crawlId> state:<name>`; an element present in one state and absent in another is expected-absent there
+   (a forbidden-transition control), not a gap.
+
 Follow `references/extraction-guide.md`. Collect, in this order (each step narrows the next):
 
 1. **Roles** (`ROLE-`): every kind of user, plus *anonymous* and *other tenant/outsider*.
@@ -144,6 +160,8 @@ engineer: **positive and negative checks** (see below the table).
 | Form | Valid submit (positive) + required-field check + cancel-without-saving check (negatives). |
 | `HOF-` | One flow (`FLW-`): act in the first app, assert the outcome in the other (positive). Plus a negative flow: a refused or cancelled action in the first app does not show up, or is not actionable, in the other. |
 | `REQ-` Req-only | Check written anyway, expected to fail: it documents the gap. Mark it. |
+| Screen state (`list_screen_states`) `missing` | A `DATA-` setup row: the data it needs (`needs`), on a write-enabled environment with the user's OK, then `crawl_app` with its `stateId`. Without that: Coverage `blocked: needs data in state <name>`. Never dropped silently. |
+| Screen state controls (present only in one state) | Reach the state (its URL or setup), use the control, assert the outcome (positive); assert it is absent in a state where it is expected-absent (negative). |
 
 **Positive and negative.** Every plan row has a **Kind**: `positive` (the action succeeds and the user sees the
 right outcome) or `negative` (the system correctly refuses or handles bad input or state, and the user sees the
