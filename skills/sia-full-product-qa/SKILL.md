@@ -217,7 +217,7 @@ crawled. The model agents write SIA nothing, so the orchestrator does this:
 2. For every crawled role of the app, `crawl_app(projectId, environmentId, identityId, stateId, mode: 'safe',
    allowPosts: [])` for each state that can be reached (a `url` or `stubs`), with the phase 1a rules for the 3-crawl
    limit, 409, 429 and waiting. A state with neither stays `missing` and is not crawled.
-3. `list_screen_states` per crawled app and role; record its `summary` in that role's row of `.sia/crawls.md`. Its
+3. `list_screen_states` per crawled app and role; record its `summary` in that role's Note in `.sia/crawls.md` (`states: 6: 2 crawled, 4 missing`). Its
    state-only elements and `missing` states feed phase 2 (sia-system-model's two screen-state plan rows).
 
 **Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
