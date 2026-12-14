@@ -210,6 +210,16 @@ Then the product pass (the orchestrator, or one sub-agent) merges them into
 - the merged check plan, with its Coverage cells, lives in `.sia/system-model.md`. From here on that file is the
   one source for rows and Coverage.
 
+**Phase 1c: screen states (ShipItAnyway #115).** Only when `set_screen_state` is in your tool list and the app was
+crawled. The model agents write SIA nothing, so the orchestrator does this:
+1. For each row of an app's `## Screen states` table, `set_screen_state(projectId, screen, name, kind, modelStateId,
+   url, marker, stubs, dataNeeded)` (no `setupTestId` yet: no `DATA-` account is cleared before the checkpoint).
+2. For every crawled role of the app, `crawl_app(projectId, environmentId, identityId, stateId, mode: 'safe',
+   allowPosts: [])` for each state that can be reached (a `url` or `stubs`), with the phase 1a rules for the 3-crawl
+   limit, 409, 429 and waiting. A state with neither stays `missing` and is not crawled.
+3. `list_screen_states` per crawled app and role; record its `summary` in that role's Note in `.sia/crawls.md` (`states: 6: 2 crawled, 4 missing`). Its
+   state-only elements and `missing` states feed phase 2 (sia-system-model's two screen-state plan rows).
+
 **Phase 2.** Apply the derivation table of sia-system-model to every element: no judgement calls, so nothing is
 missed. That includes its positive and negative rule: check that every `CAP-`, form, `RULE-`, `ST-` transition and
 `HOF-` has a positive row and a negative row (or a negative with `n/a: <why>`) before the checkpoint.
@@ -327,7 +337,23 @@ more package, or get an exclusion with a reason; then call `get_ui_coverage` onc
 round: whatever is still untested after it goes in the final message as follow-ups (`EL-… : untested`), and the
 pipeline ends there instead of looping. An untested element whose only check is a known bug, blocked or manual
 (its `pending` list in `get_ui_coverage`, or its row's Coverage) gets no new check: list it in `.sia/coverage.md` as
-`EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then send the final message.
+`EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then do the Screen states pass below
+(when `list_screen_states` is in your tool list), then send the final message.
+
+## Screen states (ShipItAnyway #115)
+
+When `list_screen_states` is in your tool list, call it after the phase 7 coverage call for every crawled app and
+login (same `environmentId` and `identityId`), and write its `lines` into `.sia/coverage.md` under **Screen states**
+(`references/coverage-report.md`).
+- Each `missing` state is a plan row: `DATA-` setup when its `needs` can be met on an environment with
+  `allowDataChanges: true` and a cleared `DATA-` account (the user's OK at the checkpoint: the setup check writes).
+  Then `set_screen_state` with the setup check's `setupTestId`, `crawl_app` with its `stateId` (the crawl itself
+  stays `mode: 'safe'`; only the setup check writes) and `list_screen_states` again. Otherwise Coverage
+  `blocked: needs data in state <name>` with its reason.
+- Each `crawled` state with untested elements: `get_ui_coverage(..., stateId)` gives the `EL-` rows (phase 7 rule).
+- Expected-absent controls are not gaps: they back the forbidden-transition negative rows.
+- Done needs every state `covered`, or listed with its reason (`blocked: needs data in state <name>`, or a
+  follow-up); a state with no row in `.sia/coverage.md` means not done. Without the tool, say so in the final message.
 
 ## Done rule
 
@@ -337,7 +363,8 @@ has both a positive and a negative row (or a negative with `n/a: <why>`), every 
 `untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
 exclusion with a reason. Two kinds of untested element do not block done: one listed as `EL-… : pending CHK-n
 (known bug / blocked / manual)` (its check exists but cannot pass yet), and one still untested after the single
-extra round of phase 7 (a follow-up). For an app or role that was not crawled (phase 1a), the element clause does not apply; say so in the final
+extra round of phase 7 (a follow-up). With screen states, done also needs every state in the Screen states section
+(see above). For an app or role that was not crawled (phase 1a), the element clause does not apply; say so in the final
 message. The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
 - coverage % = covered ÷ all items that are not `n/a` or `excluded` (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its

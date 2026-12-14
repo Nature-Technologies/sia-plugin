@@ -222,6 +222,23 @@ For an app or role that was not crawled write "Not crawled (<reason from `.sia/c
 - /orders/:id 12/12 tested
 ```
 
+## Screen states
+
+Only when `list_screen_states` exists (ShipItAnyway #115). One block per app and login, its `lines` as they are,
+then every `missing` state with its reason: a `DATA-` setup row, or `blocked: needs data in state <name>`. Every
+state of the grid has a line here; one without a line means not done.
+
+```markdown
+### Storefront — as Customer
+
+- /orders/:id · Paid (ENT-order:Paid): covered, 2/2 tested, 1 state-only; expected absent: Cancel order (in Pending)
+- /orders/:id · Pending (ENT-order:Pending): crawled, 1/3 tested, 1 state-only (EL- rows above)
+- /orders/:id · Refunded (ENT-order:Refunded): missing: blocked: needs data in state Refunded (no write-enabled environment)
+- /orders · empty: covered, 1/1 tested
+- /orders · error: covered, 1/1 tested
+- /orders · loading: covered, 0/0 tested
+```
+
 ## Bugs
 
 Copied from the Bugs table of `.sia/triage.md`.
