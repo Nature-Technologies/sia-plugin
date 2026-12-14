@@ -74,6 +74,9 @@ Follow the skill sia-mcp-website-testing. In particular:
     `[UNVERIFIED]` item). A negative that writes data follows the same rules as any other: only with a `DATA-`
     account this package may write with, names `…-{{RUN_ID}}`, cleanup in the same check, and `retryCount` 0 if
     it has side effects (1–2 if read-only).
+9b. **Checklist rows** (`ELM-`): a row whose Data / cases names a case is a data case (`set_test_data_case`) on the
+    check named in its row, not a check of its own. A check that creates data is not promoted while `get_test` shows
+    `leftData` (its run left data behind): fix the cleanup and run it again (it counts as a fix round).
 10. **Known bugs.** A row expected to fail (Req-only, or a Conflict the user decided against the code), or any
     check that fails twice with the same expected evidence of a real site bug: do not fix it to pass. Build a row
     expected to fail with `create_test(..., preflight: 'advise')` so the draft is saved even though a step does not

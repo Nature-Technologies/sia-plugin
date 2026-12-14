@@ -90,6 +90,9 @@ the build runs without further questions.
 Every CAP, form, RULE, ST transition and HOF has a positive and a negative check, or a negative marked
 `n/a: <why>`.
 
+Checklist rows per app: `<app>: ELM <rows> (<positive> / <negative>, <n/a> n/a), <checks> checks`. Then the creating rows
+blocked by `hasDelete: false`: `ELM-<n>.<case> <action> → <resource>: creates data that can't be cleaned up`.
+
 ## Inventory (crawl)
 
 Copied from `.sia/crawls.md`: what the safe crawler found per app and role, and how much of it the model holds.
