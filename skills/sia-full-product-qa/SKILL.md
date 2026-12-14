@@ -267,12 +267,14 @@ more package, or get an exclusion with a reason; then call `get_ui_coverage` onc
 round: whatever is still untested after it goes in the final message as follow-ups (`EL-… : untested`), and the
 pipeline ends there instead of looping. An untested element whose only check is a known bug, blocked or manual
 (its `pending` list in `get_ui_coverage`, or its row's Coverage) gets no new check: list it in `.sia/coverage.md` as
-`EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then send the final message.
+`EL-… : pending CHK-n (known bug / blocked / manual)`; it does not block done. Then do the Screen states pass below
+(when `list_screen_states` is in your tool list), then send the final message.
 
 ## Screen states (ShipItAnyway #115)
 
 When `list_screen_states` is in your tool list, call it after the phase 7 coverage call for every crawled app and
-login (same `environmentId` and `identityId`), and write its `lines` into `.sia/coverage.md` under **Screen states**.
+login (same `environmentId` and `identityId`), and write its `lines` into `.sia/coverage.md` under **Screen states**
+(`references/coverage-report.md`).
 - Each `missing` state is a plan row: `DATA-` setup when its `needs` can be met on an environment with
   `allowDataChanges: true` and a cleared `DATA-` account (then `crawl_app` with its `stateId` and call
   `list_screen_states` again), otherwise Coverage `blocked: needs data in state <name>` with its reason.
@@ -288,7 +290,8 @@ has both a positive and a negative row (or a negative with `n/a: <why>`), **and*
 `untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
 exclusion with a reason. Two kinds of untested element do not block done: one listed as `EL-… : pending CHK-n
 (known bug / blocked / manual)` (its check exists but cannot pass yet), and one still untested after the single
-extra round of phase 7 (a follow-up). Without the crawler ("not enabled"), the element clause does not apply; say so in the final
+extra round of phase 7 (a follow-up). With screen states, done also needs every state in the Screen states section
+(see above). Without the crawler ("not enabled"), the element clause does not apply; say so in the final
 message. The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
 - coverage % = covered ÷ all items that are not `n/a` or `excluded` (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
