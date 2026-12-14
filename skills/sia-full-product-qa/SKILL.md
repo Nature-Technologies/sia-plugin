@@ -17,6 +17,7 @@ This skill orchestrates. The work itself follows the other skills:
 
 References (read when needed):
 - `references/model-agent-brief.md`: the exact brief for each per-app model sub-agent (phase 1), and its return line.
+  Phase 1 starts with the crawl (below); the brief hands each agent its app's inventory.
 - `references/work-package-brief.md`: the exact brief for each build sub-agent, and its return line.
 - `references/coverage-report.md`: the formats of `.sia/triage.md`, `.sia/plan.md` (the checkpoint page) and
   `.sia/coverage.md`.
@@ -47,6 +48,8 @@ References (read when needed):
 
 Big products overflow one conversation. Keep the orchestrator's context short:
 - **The orchestrator never reads page snapshots itself.** It reads files under `.sia/` and result lines.
+- **Crawls are the orchestrator's** (phase 1): it reads only `get_crawl` status and counts, never element lists,
+  and keeps **at most 3 crawls queued or running** (the server's crawl queue is shared by every user).
 - The model is built with **one sub-agent per app** (phase 1), each with `references/model-agent-brief.md`,
   **at most 3 at a time** (their read-only recordings share the same 5 slots).
 - Building uses **one sub-agent per work package** (phase 4), **at most 3 at a time**. The 5 recording slots
@@ -67,8 +70,12 @@ Big products overflow one conversation. Keep the orchestrator's context short:
      clears their `DATA-` accounts.
    - Sort each failing or flaky check into one of: fix the check, a known bug, or broken by environment.
    - Output: `.sia/triage.md`.
-1. **Model.**
-   - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time.
+1. **Crawl, then model.**
+   - Crawl every app once per role (identity) in safe mode, at most 3 crawls at a time. A failed crawl marks that
+     app and role `blocked: crawl failed: <reason>`; the pipeline continues. No `crawl_app` tool, or the crawler is
+     not enabled: model by exploration, as before.
+   - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time, each with its
+     app's inventory: screens and capabilities come from the crawl.
    - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8–9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8–9).
 2. **Plan.**
    - Derive the full check plan (`CHK-`) and flow plan (`FLW-`) mechanically from the model. Rules are in sia-system-model step 5.
@@ -80,6 +87,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
      checks.
 3. **Checkpoint (the only stop).** Show the user a short page containing:
    - counts per element, and positive / negative checks per app,
+   - inventory counts per app and role (crawl status, screens, elements, screens modelled), blocked crawls included,
    - Conflicts and Req-only gaps,
    - the `DATA-` table (which accounts may be written, and what each may do),
    - `ELM-` checklist rows per app, and the creating rows blocked because their resource has `hasDelete: false`,
@@ -143,13 +151,58 @@ Bugs table of `.sia/triage.md` with the run id as evidence, and its check follow
 fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
 `.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
 
-**Phase 1.** Before starting the agents, settle the crawl once: if an app's environment is production, ask the user
-whether the safe crawler may run there (model agents never ask). Pass the answer as each brief's `Crawl:` input
-("allowed" without asking for non-production environments). Give one sub-agent per app the brief in
-`references/model-agent-brief.md`. Hold at most 3 running;
-start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the `Retry-After`
-time and tries again. Each writes only `.sia/system-model-<app>.md`, with every id prefixed by the app slug, and
-returns one line (path + counts). Then the product pass (the orchestrator, or one sub-agent) merges them into
+**Phase 1a: crawl.** The orchestrator crawls before any model agent starts. Write each result to `.sia/crawls.md`
+(format in `references/coverage-report.md`); the orchestrator reads that file and `get_crawl` summaries only.
+1. **No crawler.** `crawl_app` not in your tool list (an older server): start no crawl; every brief gets
+   `Inventory: not available (older server)`. The first `crawl_app` answering "not enabled": stop crawling; every
+   app without a finished crawl gets `Inventory: not enabled on the server`. These apps are modelled by exploration
+   as before, get one row in `.sia/crawls.md` with that status, and the pipeline goes on.
+2. **Production.** Read each app's environment with `get_environment`. For one with `isProduction: true`, ask the
+   user once whether the safe crawler may run there (the only question before the checkpoint). "No": that app gets
+   `Inventory: not allowed`.
+3. **Roles to crawl.** One crawl per identity of the app's project (`list_identities`), each a role. An app with no
+   identity gets one signed-out crawl (no `identityId`); an app with identities gets no signed-out crawl (its public
+   pages come from the code). This replaces sia-system-model's "signed out first" in this pipeline. So the gap stays
+   visible, such an app gets a row `signed out · not crawled (public pages from code)` in `.sia/crawls.md`, and the
+   final message lists it with the other not-crawled rows.
+4. **Start** each with `crawl_app(projectId, environmentId, identityId, mode: 'safe', allowPosts: [])`. Pass both
+   every time: the server keeps `allowPosts` from the project's previous crawl when it is left out, so an empty list
+   is what makes this crawl open no POST endpoint. Hold **at most 3 crawls queued or running**; start the next as
+   one ends.
+   - 409 "already queued or running for this scope": wait on the `crawlId` it returns (it counts toward the 3);
+     start no second one; Note `existing crawl (<mode from get_crawl>)`. A `write` one is still used for the
+     inventory (this run started no write); its Note reads `existing crawl (write), not started by this run` and
+     shows on the checkpoint.
+   - 429: wait the `Retry-After` time and try again; never mark the role blocked for this.
+   - Any other refusal: that app and role is `blocked: crawl failed: <error>`.
+5. **Wait.** Poll `get_crawl(crawlId)` (about every 30 seconds) until `COMPLETED`, `PARTIAL`, `FAILED` or
+   `CANCELLED`.
+   - `COMPLETED` or `PARTIAL`: usable. Record screens and elements; for `PARTIAL` its stop reason goes in Note. A
+     `hint` (screens that load data by POST) goes in Note and becomes a question at the checkpoint; never add
+     `allowPosts`.
+   - `FAILED` or `CANCELLED`: that app and role is `blocked: crawl failed: <stop reason or first error>`. Keep going.
+     A failure to sign in means the identity itself is broken: say so in the checkpoint's Note ("fix this login in
+     the web app"); that role's checks would fail the same way.
+   - Still `QUEUED` or `RUNNING` 30 minutes after you started it (or began waiting on it after a 409):
+     `blocked: crawl failed: timed out (<status>)` for this run; that
+     app's model agent may start without it. There is no tool to cancel a crawl, so it **still counts toward the 3**:
+     keep polling it with the others and start a new crawl only when one really ends. If it ends later, its row
+     keeps the blocked Note for this run, gets its final status and counts, and `finished later` is added to the Note
+     (the next run uses it).
+
+**Phase 1b: model.** Start an app's model agent as soon as all of that app's crawls have ended (a timed-out crawl
+counts as ended here); later apps' crawls
+keep going meanwhile (crawls take no recording slot). Give one sub-agent per app the brief in
+`references/model-agent-brief.md`, with its app's Inventory lines from `.sia/crawls.md`. Hold at most 3
+running; start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the
+`Retry-After` time and tries again. Each writes only `.sia/system-model-<app>.md`, with every id prefixed by the app
+slug, and returns one line (path + counts). Its `INV` gives, per crawled role, `<modelled>/<inventory screens>`;
+each pair must be equal: if not, run the brief again once, then list the missing screens as `[UNVERIFIED]` gaps.
+Copy each role's modelled number into `.sia/crawls.md`. A row of `.sia/crawls.md` that is blocked, not allowed,
+not available or not enabled counts as not crawled from here on: no `get_ui_coverage`, `EL-` rows or health pass for
+it, and the final message lists it as "not crawled: <reason>".
+
+Then the product pass (the orchestrator, or one sub-agent) merges them into
 `.sia/system-model.md`:
 - if `.sia/system-model.md` already exists, match each element to one already there and keep its id and
   Coverage; add only new elements, never renumber;
@@ -182,7 +235,8 @@ Then split into work packages:
 **Phase 3.** Write `.sia/plan.md` (format in `references/coverage-report.md`) and show it. It holds the counts,
 Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work packages, and an alert channel
 (optional). Ask in one message for: approval, which `DATA-` accounts may write, how each Conflict is to be
-read, and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
+read, each crawl `hint` from `.sia/crawls.md` (whether those endpoints may be added as read-only `allowPosts` for a
+later crawl; the answer goes in the final message's follow-ups), and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
 token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
 - packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
 - packages whose environment lacks `allowDataChanges: true` (or has `isProduction: true`) are dropped even when
@@ -283,7 +337,7 @@ has both a positive and a negative row (or a negative with `n/a: <why>`), every 
 `untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
 exclusion with a reason. Two kinds of untested element do not block done: one listed as `EL-… : pending CHK-n
 (known bug / blocked / manual)` (its check exists but cannot pass yet), and one still untested after the single
-extra round of phase 7 (a follow-up). Without the crawler ("not enabled"), the element clause does not apply; say so in the final
+extra round of phase 7 (a follow-up). For an app or role that was not crawled (phase 1a), the element clause does not apply; say so in the final
 message. The final message gives:
 - counts (model items, checks and flows split positive / negative, suites, schedules),
 - coverage % = covered ÷ all items that are not `n/a` or `excluded` (covered = a test or flow id that passed, or `known bug: …`; a `manual: awaiting person run` row fills its
