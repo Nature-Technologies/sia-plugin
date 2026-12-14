@@ -63,9 +63,9 @@ Columns:
 | over-max | negative | boundary | data case: `maxLength + 1` (refused or cut, as observed) | no `maxLength` and none observed |
 | under-min | negative | boundary | data case: `minLength - 1` | no `minLength` |
 | format | negative | equivalence | data case: a value breaking `pattern` | no `pattern` and no rule observed |
-| whitespace | negative | error guessing | data case: only spaces (refused, or trimmed as observed) | `readonly` |
-| special-chars | positive | error guessing | data case: `O'Brien & <b>Co</b> ü 😀` shown back exactly as typed | `readonly` |
-| paste | positive | error guessing | step: paste a valid value (`type` with the whole value) | `readonly` |
+| whitespace | negative | error guessing | data case: only spaces (refused, or trimmed as observed) | `readonly` trait, or read-only as observed |
+| special-chars | positive | error guessing | data case: `O'Brien & <b>Co</b> ü 😀` shown back exactly as typed | `readonly` trait, or read-only as observed |
+| paste | positive | error guessing | step: paste a valid value (`type` with the whole value) | `readonly` trait, or read-only as observed |
 
 ### formatted text
 
@@ -78,7 +78,7 @@ Email, url and tel fields.
 | wrong-format | negative | equivalence | data cases: one per invalid class (`a@`, `@b.com`, `no-at`) | never |
 | max-length | positive | boundary | data case | no `maxLength` |
 | over-max | negative | boundary | data case | no `maxLength` |
-| whitespace | negative | error guessing | data case: leading and trailing spaces | `readonly` |
+| whitespace | negative | error guessing | data case: leading and trailing spaces | `readonly` trait, or read-only as observed |
 
 ### number
 
@@ -181,13 +181,16 @@ The search field, filters, sortable headers, pagination and row actions of one s
 
 ### side-effect action
 
-A button or menu item with risk `write` or `destructive`.
+Any control §1 sends here: risk `write` or `destructive`. That is a button or menu item, or a link, toggle (checkbox,
+switch, radio), select, combobox, slider, tab or option that saves on change. For a control that saves on change,
+`does-it` is: change it, reload, assert the saved state, then set it back in the same check.
 
 | Case | Kind | Technique | Build | n/a when |
 |---|---|---|---|---|
 | does-it | positive | — | check: creates or changes its own `…-{{RUN_ID}}` item, asserts the outcome, deletes it (§5). A form's submit button: this is the form's `valid-submit` check (one check, both rows) | `blocked` (§5) |
-| double-click | negative | error guessing | check: a double click makes exactly one item | `destructive` (then `confirm-cancel`) |
-| confirm-cancel | negative | — | check: cancelling the confirmation keeps the item | no confirmation observed (then a `RULE-` question for the user) |
+| double-click | negative | error guessing | check: a double click makes exactly one item | `destructive` (then `confirm-cancel`); a control that saves on change (then `toggle-back`) |
+| toggle-back | negative | state transition | step in `does-it`: setting it back restores the saved state after reload | not a control that saves on change |
+| confirm-cancel | negative | — | check: cancelling the confirmation keeps the item | a control that saves on change and can be set back in place (`toggle-back` covers it); otherwise, no confirmation observed (then a `RULE-` question for the user) |
 | denied-role | negative | — | the matrix's denied-role row | no role is denied |
 
 ### plain action
@@ -291,9 +294,11 @@ The server checks all of this (#111). The plan follows it so that no check fight
   - No resource for the action (the crawl saw no blocked write for it): plan it with `[UNVERIFIED] delete`. The build
     agent looks for the delete control. With none, the row gets the `blocked` Coverage above. It is never built
     without a delete.
-- **Leftover data.** After a draft's runs, `get_test` shows `leftData` when the run created data and did not delete
-  it. Such a draft is **not promoted**: fix its cleanup and run it again. `get_health` `dataLeftInApp` lines are
-  follow-ups.
+- **Leftover data.** After a draft's runs, read `get_test`. A non-null `leftData`
+  (`{ runId, at, resources: [{ resource, creates }] }`) means the check's latest run that wrote data created items
+  and did not delete them. Such a draft is **not promoted**: fix its cleanup and run it again. `leftData` is always
+  `null` while the server's health-checks flag is off. Then the check's own delete steps and their asserts are the
+  proof of cleanup. `get_health` `dataLeftInApp` lines are follow-ups.
 - A destructive case acts on an item the same check created, or on a seeded fixture item kept for that check (as in
   step 5), never on shared data.
 
