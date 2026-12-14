@@ -13,6 +13,7 @@ before #112: then `observe` the element once and read the same facts from the sn
 
 | Inventory `kind` | When | Checklist |
 |---|---|---|
+| `button` / `menuitem` / `link` / `checkbox` / `switch` / `radio` / `select` / `combobox` / `slider` / `tab` / `option` | risk `write` or `destructive` (a GET "Delete" link, an auto-saving switch) | side-effect action |
 | `file` | always | upload |
 | `input` / `textarea` | `inputType` search, or the field filters a list on the same screen | table (search) |
 | `input` / `textarea` | `inputType` email, url, tel | formatted text |
@@ -24,7 +25,6 @@ before #112: then `observe` the element once and read the same facts from the sn
 | `select` / `combobox` / `radio` / `checkbox` / `switch` / `slider` | otherwise | choice |
 | `option` | always | choice (it belongs to the select or combobox its `revealLabel` goes through) |
 | `button` / `menuitem` | `sortable` or `pagination` | table |
-| `button` / `menuitem` | risk `write` or `destructive` | side-effect action |
 | `button` / `menuitem` | other elements' `revealLabel` goes through it and they have `inDialog` | dialog |
 | `button` / `menuitem` | `inTable` (a row action that only opens a menu or a page) | table (row action) |
 | `button` / `menuitem` | otherwise | plain action |
@@ -175,7 +175,7 @@ The search field, filters, sortable headers, pagination and row actions of one s
 | Case | Kind | Technique | Build | n/a when |
 |---|---|---|---|---|
 | valid-submit | positive | equivalence | check: every field valid; carries the fields' positive data cases | never |
-| invalid-submit | negative | equivalence | check: carries the fields' negative data cases, one per row | never |
+| invalid-submit | negative | equivalence | check: carries the fields' negative data cases, one per row. It is the required-field check of step 5's Form row | never |
 | disabled-when-invalid | negative | — | step: the submit is disabled, or refuses, while a required field is empty | the submit is always enabled and refuses on click (then covered by `invalid-submit`) |
 | leave-unsaved | negative | — | check: back or Cancel without saving leaves the data unchanged | the form saves on every change (as observed) |
 
@@ -185,7 +185,7 @@ A button or menu item with risk `write` or `destructive`.
 
 | Case | Kind | Technique | Build | n/a when |
 |---|---|---|---|---|
-| does-it | positive | — | check: creates or changes its own `…-{{RUN_ID}}` item, asserts the outcome, deletes it (§5) | `blocked` (§5) |
+| does-it | positive | — | check: creates or changes its own `…-{{RUN_ID}}` item, asserts the outcome, deletes it (§5). A form's submit button: this is the form's `valid-submit` check (one check, both rows) | `blocked` (§5) |
 | double-click | negative | error guessing | check: a double click makes exactly one item | `destructive` (then `confirm-cancel`) |
 | confirm-cancel | negative | — | check: cancelling the confirmation keeps the item | no confirmation observed (then a `RULE-` question for the user) |
 | denied-role | negative | — | the matrix's denied-role row | no role is denied |
@@ -266,6 +266,10 @@ Companions of a form, dialog or side-effect action. Give them their own `ELM-` i
     `n/a: same control as ELM-<n>`.
   - A row action seen in several table rows (`row 1`, `row 2` in `revealLabel`) gets its rows for row 1. The other
     rows get `n/a: same row action as ELM-<n>`.
+  - A copy still has its own fingerprint, so its `EL-` row still needs a check (the done rule counts it): add one step
+    on the copy to ELM-<n>'s check (open row 2's ⋮, click the link on the other screen), or exclude it with
+    `set_element_exclusion(elementId, "same control as <fingerprint>")`. The same holds for `option` elements:
+    the `each-option` data cases touch them.
 - **No traits, nothing observed.** A boundary or format case whose limit is unknown still gets its row, with
   `[UNVERIFIED] limit`. The build agent observes it; if there is no limit, the row becomes `n/a: no limit (observed)`.
 
@@ -290,7 +294,8 @@ The server checks all of this (#111). The plan follows it so that no check fight
 - **Leftover data.** After a draft's runs, `get_test` shows `leftData` when the run created data and did not delete
   it. Such a draft is **not promoted**: fix its cleanup and run it again. `get_health` `dataLeftInApp` lines are
   follow-ups.
-- A destructive case acts on an item the same check created, never on shared data.
+- A destructive case acts on an item the same check created, or on a seeded fixture item kept for that check (as in
+  step 5), never on shared data.
 
 ## 6. Ready for the checkpoint
 

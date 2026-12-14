@@ -1,11 +1,11 @@
 // #112: the element test-design checklist must map every inventory kind (ShipItAnyway crawler ElementKind) to a
-// checklist, and every checklist must have at least one positive and one negative case. Run: node --test bin/
+// checklist, and every checklist must have at least one positive and one negative case. Run: npm test
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const FILE = new URL('../skills/sia-system-model/references/element-checklist.md', import.meta.url);
-// The crawler's ElementKind (backend/src/services/crawler/types.ts).
+// A copy of the crawler's ElementKind (ShipItAnyway backend/src/services/crawler/types.ts): update both together.
 const KINDS = ['button', 'link', 'input', 'textarea', 'select', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option', 'combobox', 'slider', 'file', 'other'];
 
 const cells = (line) => line.split('|').slice(1, -1).map((c) => c.trim());
@@ -33,6 +33,14 @@ export function checkChecklist(md) {
     if (!kinds.includes('positive')) problems.push(`${title}: no positive case`);
     if (!kinds.includes('negative')) problems.push(`${title}: no negative case`);
   }
+  // Every case states when it may be n/a ("never" when it may not), so an n/a always has a reason to quote.
+  for (const part of md.split('\n### ').slice(1)) {
+    const [title, ...body] = part.split('\n');
+    for (const l of body.filter((x) => x.startsWith('|') && !x.startsWith('|---') && !x.startsWith('| Case'))) {
+      const c = cells(l);
+      if (!c[4]) problems.push(`${title.trim()} ${c[0]}: no "n/a when"`);
+    }
+  }
   return problems;
 }
 
@@ -59,4 +67,19 @@ test('a checklist without a negative case is reported (negative)', () => {
 test('a mapped checklist with no section is reported (negative)', () => {
   const md = real.replace('\n### tab\n', '\n### tabs\n');
   assert.ok(checkChecklist(md).includes('checklist tab: mapped but has no "### tab" section'));
+});
+
+test('a case without an "n/a when" reason is reported (negative)', () => {
+  const md = real.replace('| empty-file | negative | boundary | data case: a 0-byte file | never |', '| empty-file | negative | boundary | data case: a 0-byte file |  |');
+  assert.notEqual(md, real);
+  assert.ok(checkChecklist(md).includes('upload empty-file: no "n/a when"'));
+});
+
+test('a link or toggle that writes data maps to side-effect action, before its kind\'s own checklist', () => {
+  const block = /## 1\. Which checklist\n([\s\S]*?)\n## /.exec(real)[1].split('\n').filter((l) => l.startsWith('| `'));
+  const first = cells(block[0]);
+  assert.match(first[0], /`link`/);
+  assert.match(first[0], /`switch`/);
+  assert.match(first[1], /write/);
+  assert.equal(first[2], 'side-effect action');
 });
