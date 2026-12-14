@@ -90,6 +90,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
    - inventory counts per app and role (crawl status, screens, elements, screens modelled), blocked crawls included,
    - Conflicts and Req-only gaps,
    - the `DATA-` table (which accounts may be written, and what each may do),
+   - `ELM-` checklist rows per app, and the creating rows blocked because their resource has `hasDelete: false`,
    - the planned suites and schedule,
    - the work packages.
 
@@ -220,6 +221,11 @@ existing row on the same screen when one already reaches it; never drop one. A r
 `set_element_exclusion(elementId, reason)` with a reason a reviewer can judge (decorative, external link out of
 scope, logout); its Coverage is then `excluded: <reason>`.
 
+**Checklist rows:** for the same inventory, apply `sia-system-model/references/element-checklist.md`: every element
+gets its type's cases as `ELM-` rows (planned or `n/a: <why>`), boundaries and formats as data cases, and its `EL-` row
+folds into its positive `ELM-` row. A plan missing a checklist row is not ready for the checkpoint. Package the rows
+per screen.
+
 Then split into work packages:
 - one app area (a group of screens a role works in) or one hand-off group, at most about 8 checks;
 - flows go into packages of their own, after the packages of the apps they touch;
@@ -326,7 +332,8 @@ pipeline ends there instead of looping. An untested element whose only check is 
 ## Done rule
 
 `.sia/coverage.md` has no empty Coverage cell, every `CAP-`, form, `RULE-`, `ST-` transition and `HOF-`
-has both a positive and a negative row (or a negative with `n/a: <why>`), **and** `get_ui_coverage` reports
+has both a positive and a negative row (or a negative with `n/a: <why>`), every crawled element has all its checklist
+(`ELM-`) rows, **and** `get_ui_coverage` reports
 `untested: 0` (`done: true`) for every crawled app and login: each element has a check, a health check or an
 exclusion with a reason. Two kinds of untested element do not block done: one listed as `EL-… : pending CHK-n
 (known bug / blocked / manual)` (its check exists but cannot pass yet), and one still untested after the single
