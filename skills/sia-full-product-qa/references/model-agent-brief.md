@@ -60,6 +60,12 @@ one line. Nothing else.
      role's identity; if the crawl failed to sign in, use the code and requirements only), as sia-system-model
      says without the crawler, and write `[UNVERIFIED]: <role> not crawled: <reason>` under "Gaps and questions".
    - A crawl `hint` (screens that load data by POST): never ask for `allowPosts`; list the endpoints as a question.
+   - **Screen states (#115)**: skip sia-system-model's `set_screen_state` and state `crawl_app` calls (rule 4 and
+     this rule). Instead, apply its Screen states step 1 on paper: write a `## Screen states` table in your file
+     with one row per state: `Screen | Name | kind | modelStateId | url | marker | stubs | dataNeeded`
+     (`modelStateId` is `ENT-<app-slug>-<entity>:<state>`). Every entity with more than one state gets its states;
+     every list screen gets its `empty`, `error` and `loading` rows. Leave out `setupTestId`: the orchestrator
+     registers and crawls these states in phase 1c.
 6. **No building**: do not write or run checks.
 7. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
    `CAP-<app-slug>-…`, `CHK-<app-slug>-3`, `DATA-<app-slug>-1`, and so on for every element. Hand-offs to other
