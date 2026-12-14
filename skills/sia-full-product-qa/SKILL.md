@@ -161,11 +161,17 @@ fresh run the suites do not exist yet: record "move to Known bugs suite" as a pe
    `Inventory: not allowed`.
 3. **Roles to crawl.** One crawl per identity of the app's project (`list_identities`), each a role. An app with no
    identity gets one signed-out crawl (no `identityId`); an app with identities gets no signed-out crawl (its public
-   pages come from the code). This replaces sia-system-model's "signed out first" in this pipeline.
-4. **Start** each with `crawl_app(projectId, environmentId, identityId)`: safe mode, so no `mode` and no
-   `allowPosts`. Hold **at most 3 crawls queued or running**; start the next as one ends.
+   pages come from the code). This replaces sia-system-model's "signed out first" in this pipeline. So the gap stays
+   visible, such an app gets a row `signed out · not crawled (public pages from code)` in `.sia/crawls.md`, and the
+   final message lists it with the other not-crawled rows.
+4. **Start** each with `crawl_app(projectId, environmentId, identityId, mode: 'safe', allowPosts: [])`. Pass both
+   every time: the server keeps `allowPosts` from the project's previous crawl when it is left out, so an empty list
+   is what makes this crawl open no POST endpoint. Hold **at most 3 crawls queued or running**; start the next as
+   one ends.
    - 409 "already queued or running for this scope": wait on the `crawlId` it returns (it counts toward the 3);
-     start no second one; Note `existing crawl (<mode from get_crawl>)`.
+     start no second one; Note `existing crawl (<mode from get_crawl>)`. A `write` one is still used for the
+     inventory (this run started no write); its Note reads `existing crawl (write), not started by this run` and
+     shows on the checkpoint.
    - 429: wait the `Retry-After` time and try again; never mark the role blocked for this.
    - Any other refusal: that app and role is `blocked: crawl failed: <error>`.
 5. **Wait.** Poll `get_crawl(crawlId)` (about every 30 seconds) until `COMPLETED`, `PARTIAL`, `FAILED` or
@@ -176,10 +182,15 @@ fresh run the suites do not exist yet: record "move to Known bugs suite" as a pe
    - `FAILED` or `CANCELLED`: that app and role is `blocked: crawl failed: <stop reason or first error>`. Keep going.
      A failure to sign in means the identity itself is broken: say so in the checkpoint's Note ("fix this login in
      the web app"); that role's checks would fail the same way.
-   - Still `QUEUED` or `RUNNING` after 30 minutes: `blocked: crawl failed: timed out (<status>)`; stop waiting and
-     start the next one.
+   - Still `QUEUED` or `RUNNING` 30 minutes after you started it (or began waiting on it after a 409):
+     `blocked: crawl failed: timed out (<status>)` for this run; that
+     app's model agent may start without it. There is no tool to cancel a crawl, so it **still counts toward the 3**:
+     keep polling it with the others and start a new crawl only when one really ends. If it ends later, its row
+     keeps the blocked Note for this run, gets its final status and counts, and `finished later` is added to the Note
+     (the next run uses it).
 
-**Phase 1b: model.** Start an app's model agent as soon as all of that app's crawls have ended; later apps' crawls
+**Phase 1b: model.** Start an app's model agent as soon as all of that app's crawls have ended (a timed-out crawl
+counts as ended here); later apps' crawls
 keep going meanwhile (crawls take no recording slot). Give one sub-agent per app the brief in
 `references/model-agent-brief.md`, with its app's Inventory lines from `.sia/crawls.md`. Hold at most 3
 running; start the next as one returns. On a 429 "Too many active recording sessions", an agent waits the

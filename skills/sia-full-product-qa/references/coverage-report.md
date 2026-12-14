@@ -53,7 +53,7 @@ lists), and adds Modelled screens from each model agent's `INV` after phase 1b.
 ````markdown
 # Crawls: <product>
 
-Date: <YYYY-MM-DD> · Mode: safe (no data changes) · Crawler: <enabled / not available (older server) / not enabled on the server>
+Date: <YYYY-MM-DD> · Mode: safe (no data changes; a Note marks any existing write crawl reused) · Crawler: <enabled / not available (older server) / not enabled on the server>
 
 | App | Role (identity) | Environment | Crawl | Status | Screens | Elements | Modelled screens | Note |
 |---|---|---|---|---|---|---|---|---|
@@ -61,9 +61,11 @@ Date: <YYYY-MM-DD> · Mode: safe (no data changes) · Crawler: <enabled / not av
 | Storefront | Guest buyer (<identityId>) | <environmentId> | <crawlId> | PARTIAL | 9 | 88 | 9 | stopped: maxScreens |
 | Back office | Admin (<identityId>) | <environmentId> | <crawlId> | COMPLETED | 20 | 310 | 20 | hint: /reports loads by POST /api/reports/search (question) |
 | Back office | Support (<identityId>) | <environmentId> | <crawlId> | FAILED | – | – | – | blocked: crawl failed: login failed |
+| Back office | signed out | <environmentId> | – | not crawled | – | – | – | public pages from code |
 ````
 
-An app that was not crawled has one row with Status `not allowed`, `not available (older server)` or `not enabled
+Status is the crawl's own status from `get_crawl`; a blocked reason always goes in Note. An app that was not
+crawled has one row with Status `not allowed`, `not available (older server)` or `not enabled
 on the server`.
 
 ## `.sia/plan.md` (phase 3, the checkpoint page)
