@@ -17,6 +17,8 @@ References:
 - `references/model-template.md`: the output file, section by section, with ID scheme and Mermaid shapes.
 - `references/extraction-guide.md`: where each element hides in code (by stack), in requirement documents,
   and on a live site.
+- `references/element-checklist.md`: the fixed test cases per element type (field, select, upload, table, dialog,
+  side-effect button, link, message), derived from the crawl inventory (`ELM-` rows).
 
 ## Principles
 
@@ -30,7 +32,7 @@ References:
   - **Code-only**: built, not required. Ask whether it is intended; it still gets a check if users can reach it.
   - **Conflict**: requirement and code disagree. Name both versions; the user decides which is right.
   - **Assumed**: inferred, no source. Keep these few and list them as questions.
-- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `HOF-`, `DATA-`, `REQ-`, `CHK-`, `FLW-`) so checks, runs and
+- **Stable IDs** (`ROLE-`, `ENT-`, `SCR-`, `CAP-`, `ST-`, `RULE-`, `EXT-`, `HOF-`, `DATA-`, `REQ-`, `CHK-`, `FLW-`, `ELM-`) so checks, runs and
   later model revisions refer to the same thing.
 - **Names, never values.** Record that a credential or URL is needed as a variable name (`ADMIN_PASSWORD`,
   `BASE_URL`). Never copy secrets, tokens or personal data from `.env`, config, seeds or fixtures.
@@ -139,6 +141,7 @@ engineer: **positive and negative checks** (see below the table).
 | Created data | Named `…-{{RUN_ID}}`, deleted in the same check, `retryCount: 0`. |
 | Crawled `write` / `destructive` element whose resource has `hasDelete: false` (`get_crawl` resources) | Plan it as "creates data that can't be cleaned up: needs a write-enabled environment and the user's OK" (Coverage `blocked: …` until then; see ShipItAnyway #111, #112, #119). A write-enabled environment is one with `allowDataChanges: true`; only a project admin can turn it on, in the web app. Once unblocked, the check still names its data `…-{{RUN_ID}}` so leftovers can be found and removed by hand. A `destructive` row's check acts on a seeded fixture item kept for that check, never on shared data. |
 | Secret shown / masked | Assert the mask or its absence; never put the secret value in an assertion. |
+| Crawled element (`list_ui_elements`) | Its checklist rows from `references/element-checklist.md` (`ELM-<n>.<case>`): every case planned or `n/a: <why>`, positive and negative, boundaries and formats as data cases. |
 | `SCR-` | Load + key content check (a heading or value the user sees). |
 | List or table screen | Search, sort, filter and pagination checks, for the controls it has. |
 | Form | Valid submit (positive) + required-field check + cancel-without-saving check (negatives). |
