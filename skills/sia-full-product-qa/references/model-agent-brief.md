@@ -1,7 +1,7 @@
 # Model-agent brief
 
-The exact brief the orchestrator gives each per-app model sub-agent (phase 1). Fill every `<...>`; copy the rest
-word for word. One brief per app. The orchestrator runs at most 3 model agents at a time: their
+The exact brief the orchestrator gives each per-app model sub-agent (phase 1b, after the app's crawls in phase 1a).
+Fill every `<...>`; copy the rest word for word. One brief per app. The orchestrator runs at most 3 model agents at a time: their
 read-only recordings share the backend's 5 recording slots.
 
 Hosts without a sub-agent tool: the orchestrator works through the same brief itself, one app after another, and
@@ -23,7 +23,11 @@ one line. Nothing else.
 - SIA project: <projectId> · environment <environmentId> (variable names: <BASE_URL, ...>)
 - Code: <repo path, or "none"> · Requirements: <documents, or "none"> · Live site: <start URL variable, or "none">
 - Already covered (from `.sia/triage.md`): <passing checks with test ids, or "none">
-- Crawl: <"allowed" (the user agreed, or the environment is not production) / "not allowed">
+- Inventory (from `.sia/crawls.md`): either one line per role,
+  - `<role> · identity <identityId, or "signed out"> · environment <environmentId> · crawl <crawlId> · <COMPLETED / PARTIAL (<stop reason>)> · screens <n> · elements <n> · note <hint, or "none">`
+  - or `<role> · identity <identityId> · blocked: crawl failed: <reason>`
+
+  or, when the app was not crawled at all, the single line `Inventory: <not allowed / not available (older server) / not enabled on the server> · roles <role> (<identityId>), …`
 
 ## Rules
 
@@ -36,14 +40,26 @@ one line. Nothing else.
    and questions".
 3. **No user review**: do not ask the user anything. Open questions go in the file's "Gaps and questions"
    (Assumed, Conflict, `[UNVERIFIED]`).
-4. **No SIA writes** (except the crawl in rule 5): no `update_app`, `update_product`, `create_app`, `create_product`, no environments,
+4. **No SIA writes**: no `update_app`, `update_product`, `create_app`, `create_product`, no environments,
    identities, checks, flows, suites or schedules. A read-only recording to observe pages is allowed: start it
    with `parallel: true`, pass its `recordingId` on every call, and finish it without saving. On a 429 "Too many
    active recording sessions", wait the `Retry-After` time and try again; never give up on the app for this.
-5. **Crawl only as the input says.** With "Crawl: allowed", step 2 may use `crawl_app`, `get_crawl` and
-   `list_ui_elements` (once per role, no `allowPosts`). Otherwise use `observe`, and under "Gaps and questions"
-   write `[UNVERIFIED]: crawl needs the user's OK` for "not allowed", or `[UNVERIFIED]: crawler not enabled on
-   the server, explored with observe` when the tool says the crawler is not enabled. A `get_crawl` `hint` asking for `allowPosts`: never add them; list the endpoints there as a question.
+5. **Start from the inventory; never crawl.** The orchestrator already crawled: never call `crawl_app`. For each
+   Inventory line with a crawl, read `list_crawl_screens(projectId, environmentId, identityId)` and
+   `list_ui_elements(projectId, environmentId, identityId)` with that line's ids (each pair is its own inventory;
+   follow `nextCursor`), in sia-system-model step 2 ("Live site: start from the crawl"), skipping its crawl calls
+   and its "signed out first" (the signed-out view is crawled only when an Inventory line says "signed out"):
+   - **Every inventory screen becomes a `SCR-`** (source `crawl:<crawlId>`); merge the same screen seen by
+     several roles into one `SCR-` and list the roles.
+   - Capabilities (`CAP-`) and the role × capability matrix come from the inventory elements, the code and the
+     requirements. `get_crawl(crawlId)` may be read for its resources (`hasDelete`). `observe` (a read-only
+     recording) only to confirm what an element does or to read text the inventory lacks, never to find screens.
+   - A `PARTIAL` crawl's screens are good, but never prove "denied": a cell it did not reach is unknown.
+   - A role marked `blocked: crawl failed: <reason>`, or an app marked `not allowed`, `not available (older
+     server)` or `not enabled on the server`: explore that role with `observe` (a read-only recording as that
+     role's identity; if the crawl failed to sign in, use the code and requirements only), as sia-system-model
+     says without the crawler, and write `[UNVERIFIED]: <role> not crawled: <reason>` under "Gaps and questions".
+   - A crawl `hint` (screens that load data by POST): never ask for `allowPosts`; list the endpoints as a question.
 6. **No building**: do not write or run checks.
 7. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
    `CAP-<app-slug>-…`, `CHK-<app-slug>-3`, `DATA-<app-slug>-1`, and so on for every element. Hand-offs to other
@@ -56,8 +72,11 @@ one line. Nothing else.
 One line, nothing else:
 
 ```
-.sia/system-model-<app-slug>.md | ROLE n | ENT n | SCR n | CAP n | ST n | RULE n | EXT n | DATA n | CHK n | questions n
+.sia/system-model-<app-slug>.md | ROLE n | ENT n | SCR n | CAP n | ST n | RULE n | EXT n | DATA n | CHK n | questions n | INV <role> <modelled>/<inventory screens>, <role> <modelled>/<inventory screens>
 ```
+
+`INV`: for each crawled role, how many of that role's inventory screens have a `SCR-`, over that role's inventory
+screens. Each pair must be equal. A role not crawled is left out; `INV -` when no role was crawled.
 ````
 
 ## The product pass (after all model agents return)
