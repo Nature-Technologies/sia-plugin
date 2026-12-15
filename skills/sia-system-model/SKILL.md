@@ -78,6 +78,10 @@ safe crawler instead of clicking around (details: `references/extraction-guide.m
    cell) only when both crawls are `COMPLETED` and reached that screen undegraded; otherwise mark the cell unknown
    and confirm with `observe` or the user.
 5. Use `observe` only to understand what an element does, not to find it.
+- **A model that already exists (ShipItAnyway #117).** To refresh it after a release, use `recrawl_app` (it repeats the
+  scope's last crawl with the same settings, in safe mode) and then `get_inventory_diff`. Update only what was
+  `added` or `changed`. Mark `removed` elements and keep them. List the `affectedChecks` for the user, and never
+  delete them yourself.
 - If `get_crawl` returns a `hint` (screens that load data by POST look empty in safe mode), pass it on to the user
   with the endpoints listed. **Never add `allowPosts` without the user's OK.**
 - If the tool answers "not enabled", or there is no identity for a role, fall back to the exploration below and

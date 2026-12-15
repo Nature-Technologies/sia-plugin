@@ -49,8 +49,14 @@ one line. Nothing else.
    `list_ui_elements(projectId, environmentId, identityId)` with that line's ids (each pair is its own inventory;
    follow `nextCursor`), in sia-system-model step 2 ("Live site: start from the crawl"), skipping its crawl calls
    and its "signed out first" (the signed-out view is crawled only when an Inventory line says "signed out"):
+   - **The inventory screens of a role are `get_crawl(crawlId).screens`** (the screens that crawl reached), not
+     the whole `list_crawl_screens` list. `list_crawl_screens` also keeps screens that earlier crawls of the same
+     login saw (ShipItAnyway #177).
    - **Every inventory screen becomes a `SCR-`** (source `crawl:<crawlId>`); merge the same screen seen by
      several roles into one `SCR-` and list the roles.
+   - A `list_crawl_screens` row that is not in `get_crawl(crawlId).screens` was seen only by an earlier crawl. Give
+     it a `SCR-` with source `crawl:earlier` and a "seen in an earlier crawl, confirm" question under "Gaps and
+     questions". It does **not** count in `INV`.
    - Capabilities (`CAP-`) and the role × capability matrix come from the inventory elements, the code and the
      requirements. `get_crawl(crawlId)` may be read for its resources (`hasDelete`). `observe` (a read-only
      recording) only to confirm what an element does or to read text the inventory lacks, never to find screens.
@@ -66,6 +72,11 @@ one line. Nothing else.
      (`modelStateId` is `ENT-<app-slug>-<entity>:<state>`). Every entity with more than one state gets its states;
      every list screen gets its `empty`, `error` and `loading` rows. Leave out `setupTestId`: the orchestrator
      registers and crawls these states in phase 1c.
+5b. **Delta mode (ShipItAnyway #117)**: when this brief has Delta lines, `.sia/system-model-<app-slug>.md` already
+   exists. Update it and do not rebuild it. Elements in `added` get new ids under their screen; a screen not in
+   the file gets a new `SCR-`. Elements in `changed` keep their id, with the change (`renamed from "<old>"`,
+   `risk now <class>`) noted. Elements in `removed` are marked `removed in <crawlId>` and kept. Never renumber.
+   Read only the screens the Delta lines name.
 6. **No building**: do not write or run checks.
 7. **Prefix every id with the app slug** so merging never collides: `ROLE-<app-slug>-…`, `SCR-<app-slug>-2`,
    `CAP-<app-slug>-…`, `CHK-<app-slug>-3`, `DATA-<app-slug>-1`, and so on for every element. Hand-offs to other
@@ -81,8 +92,8 @@ One line, nothing else:
 .sia/system-model-<app-slug>.md | ROLE n | ENT n | SCR n | CAP n | ST n | RULE n | EXT n | DATA n | CHK n | questions n | INV <role> <modelled>/<inventory screens>, <role> <modelled>/<inventory screens>
 ```
 
-`INV`: for each crawled role, how many of that role's inventory screens have a `SCR-`, over that role's inventory
-screens. Each pair must be equal. A role not crawled is left out; `INV -` when no role was crawled.
+`INV`: for each crawled role, how many of that role's inventory screens (`get_crawl(crawlId).screens`) have a
+`SCR-`, over that count. Screens only earlier crawls saw are left out on both sides. Each pair must be equal. A role not crawled is left out; `INV -` when no role was crawled.
 ````
 
 ## The product pass (after all model agents return)

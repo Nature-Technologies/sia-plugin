@@ -20,7 +20,7 @@ References (read when needed):
   Phase 1 starts with the crawl (below); the brief hands each agent its app's inventory.
 - `references/work-package-brief.md`: the exact brief for each build sub-agent, and its return line.
 - `references/coverage-report.md`: the formats of `.sia/triage.md`, `.sia/plan.md` (the checkpoint page) and
-  `.sia/coverage.md`.
+  `.sia/coverage.md` (and `.sia/delta.md` in delta mode).
 
 ## Rules that never bend
 
@@ -151,6 +151,28 @@ Bugs table of `.sia/triage.md` with the run id as evidence, and its check follow
 fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
 `.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
 
+**Delta mode (ShipItAnyway #117).** Use it when the user asks to update coverage after a release or a change
+("what changed", "new release", "update the tests"), or when `.sia/system-model.md` already exists and the apps were
+crawled before. It needs `recrawl_app` and `get_inventory_diff` in your tool list; without them, run the full
+pipeline. Delta mode runs every phase, but only on what changed:
+- **Phase 1a:** crawl each app and role that has a row in `.sia/crawls.md` again with
+  `recrawl_app(projectId, environmentId, identityId)`. It repeats that scope's last crawl with the same settings,
+  including the read-only POSTs the user allowed then, always in safe mode. A 404 (never crawled) means: use
+  `crawl_app` as in phase 1a. A 409 means: wait on its `crawlId`. The 3-crawl limit and the waiting rules are the same.
+- **After each crawl ends:** `get_inventory_diff(projectId, environmentId, identityId)`. Write its summary, `added`,
+  `removed`, `changed`, `notComparedScreens` and `affectedChecks` to `.sia/delta.md` (format in
+  `references/coverage-report.md`). An empty diff ("Nothing changed") means that role needs no new work.
+- **Phase 1b:** a model agent runs only for an app with changes. Its brief gets the app's Delta lines from
+  `.sia/delta.md`. It updates the app's existing `.sia/system-model-<app>.md`: added screens and elements get new
+  ids, and changed elements keep their id with the change noted. Removed elements are marked `removed in <crawlId>`
+  and are never deleted from the model.
+- **Phase 2:** plan rows only for `added` elements whose coverage is `untested`, and for `changed` elements (a
+  rename or a new risk class needs its check reviewed). Every other row keeps its Coverage.
+- **Phase 3:** the checkpoint also lists `affectedChecks` as "review: may fail or be stale", with `removed` or
+  `changed` for each. **Never delete or rewrite a check because its element was removed:** the user decides.
+  Screens in `notComparedScreens` (a PARTIAL crawl) are listed as not compared.
+- **Phases 4–7:** build and run only the delta packages. Then `get_ui_coverage` for every re-crawled role, as usual.
+
 **Phase 1a: crawl.** The orchestrator crawls before any model agent starts. Write each result to `.sia/crawls.md`
 (format in `references/coverage-report.md`); the orchestrator reads that file and `get_crawl` summaries only.
 1. **No crawler.** `crawl_app` not in your tool list (an older server): start no crawl; every brief gets
@@ -160,6 +182,10 @@ fresh run the suites do not exist yet: record "move to Known bugs suite" as a pe
 2. **Production.** Read each app's environment with `get_environment`. For one with `isProduction: true`, ask the
    user once whether the safe crawler may run there (the only question before the checkpoint). "No": that app gets
    `Inventory: not allowed`.
+2b. **Earlier crawls (#177).** When `list_crawls` is in your tool list, read it once per app and role before
+   starting (`list_crawls(projectId, environmentId, identityId, limit: 1)`). If the latest crawl has a non-empty
+   `allowPosts`, the user approved those read-only POSTs earlier: write `previous allowPosts: <n> endpoints` in that
+   row's Note. Phase 3 asks whether to restore them. Never pass them yourself before the user answers.
 3. **Roles to crawl.** One crawl per identity of the app's project (`list_identities`), each a role. An app with no
    identity gets one signed-out crawl (no `identityId`); an app with identities gets no signed-out crawl (its public
    pages come from the code). This replaces sia-system-model's "signed out first" in this pipeline. So the gap stays
@@ -246,7 +272,9 @@ Then split into work packages:
 Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work packages, and an alert channel
 (optional). Ask in one message for: approval, which `DATA-` accounts may write, how each Conflict is to be
 read, each crawl `hint` from `.sia/crawls.md` (whether those endpoints may be added as read-only `allowPosts` for a
-later crawl; the answer goes in the final message's follow-ups), and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
+later crawl; the answer goes in the final message's follow-ups), each `previous allowPosts` Note (whether to restore
+them: on "yes", re-crawl that role after the checkpoint with `recrawl_app(…, allowPosts: <the list from list_crawls>)`,
+or `crawl_app` with that list when `recrawl_app` is not available), and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
 token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
 - packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
 - packages whose environment lacks `allowDataChanges: true` (or has `isProduction: true`) are dropped even when
