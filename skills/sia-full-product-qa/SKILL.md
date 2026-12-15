@@ -155,7 +155,9 @@ fresh run the suites do not exist yet: record "move to Known bugs suite" as a pe
 (format in `references/coverage-report.md`); the orchestrator reads that file and `get_crawl` summaries only.
 1. **No crawler.** `crawl_app` not in your tool list (an older server): start no crawl; every brief gets
    `Inventory: not available (older server)`. The first `crawl_app` answering "not enabled": stop crawling; every
-   app without a finished crawl gets `Inventory: not enabled on the server`. These apps are modelled by exploration
+   app without a finished crawl gets `Inventory: not enabled on the server`. A `crawl_app` answering "off for this
+   app" affects that app only: it gets `Inventory: off for this app` (someone with `plugin:manage` can turn it on in the
+   app's Settings → MCP & plugin) and the other apps are still crawled. These apps are modelled by exploration
    as before, get one row in `.sia/crawls.md` with that status, and the pipeline goes on.
 2. **Production.** Read each app's environment with `get_environment`. For one with `isProduction: true`, ask the
    user once whether the safe crawler may run there (the only question before the checkpoint). "No": that app gets
