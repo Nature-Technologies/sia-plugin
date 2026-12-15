@@ -42,3 +42,30 @@ test('#177: previous allowPosts are read with list_crawls and restored only afte
   assert.match(qa, /Never pass them yourself before the user answers/);
   assert.match(qa, /each `previous allowPosts` Note \(whether to restore/);
 });
+
+// Review on sia-plugin#16: delta mode keeps the phase-1a rules and the same consent rule for earlier POSTs.
+const deltaText = () => /\*\*Delta mode \(ShipItAnyway #117\)\.\*\*([\s\S]*?)\n\*\*Phase 1a: crawl\.\*\*/.exec(qa)[1];
+
+test('delta mode keeps phase 1a steps 1-3, re-crawls only rows with a crawl, and crawls new roles', () => {
+  const text = deltaText();
+  assert.match(text, /steps 1–3 of phase 1a still apply/);
+  assert.match(text, /only rows with a `crawlId`/);
+  assert.match(text, /`not crawled` and `not allowed` rows are never re-crawled/);
+  assert.match(text, /list_identities/);
+  assert.match(text, /marked `added`/);
+});
+
+test('delta mode never reopens earlier POSTs without a fresh yes (positive: allowPosts: [] passed; negative: no silent reuse)', () => {
+  const text = deltaText();
+  assert.match(text, /recrawl_app\(projectId, environmentId, identityId, allowPosts: \[\]\)/);
+  assert.doesNotMatch(text, /including the read-only POSTs the user allowed then/);
+});
+
+test('a yes to restoring earlier POSTs is used on the next run, not by a crawl after the checkpoint', () => {
+  assert.match(qa, /restore allowPosts: <list>/);
+  assert.doesNotMatch(qa, /re-crawl that role after the checkpoint/);
+});
+
+test('the user decides between a full run and delta mode', () => {
+  assert.match(deltaText(), /"full run" or "rebuild"/);
+});

@@ -66,6 +66,10 @@ Summary: +6 elements, −2, ~1 changed, 3 checks affected · not compared: </rep
 | removed | /settings | link | Legacy billing | | mark removed; keep checks |
 
 Affected checks (review, never delete): <code> <name> (removed: <element>), …
+
+## <App> · <New role> (<environmentId>) · added · <crawlId>
+
+New role since the last run: first crawl, every element is new. Plan it like a full run for this role.
 ````
 
 ## `.sia/crawls.md` (phase 1a)

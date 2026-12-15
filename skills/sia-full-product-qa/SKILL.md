@@ -151,14 +151,25 @@ Bugs table of `.sia/triage.md` with the run id as evidence, and its check follow
 fresh run the suites do not exist yet: record "move to Known bugs suite" as a pending action in
 `.sia/triage.md` and do it in the suites step. Format: `references/coverage-report.md`.
 
-**Delta mode (ShipItAnyway #117).** Use it when the user asks to update coverage after a release or a change
-("what changed", "new release", "update the tests"), or when `.sia/system-model.md` already exists and the apps were
-crawled before. It needs `recrawl_app` and `get_inventory_diff` in your tool list; without them, run the full
-pipeline. Delta mode runs every phase, but only on what changed:
-- **Phase 1a:** crawl each app and role that has a row in `.sia/crawls.md` again with
-  `recrawl_app(projectId, environmentId, identityId)`. It repeats that scope's last crawl with the same settings,
-  including the read-only POSTs the user allowed then, always in safe mode. A 404 (never crawled) means: use
-  `crawl_app` as in phase 1a. A 409 means: wait on its `crawlId`. The 3-crawl limit and the waiting rules are the same.
+**Delta mode (ShipItAnyway #117).** The user's wording decides. Use it when they ask to update coverage after a
+release or a change ("what changed", "new release", "update the tests"); "full run" or "rebuild" (or "from scratch")
+always runs the full pipeline. When they say neither, use delta mode if `.sia/system-model.md` already exists and the
+apps were crawled before, and say so in your first message so they can ask for a full run instead. It needs
+`recrawl_app` and `get_inventory_diff` in your tool list; without them, run the full pipeline. Delta mode runs every
+phase, but only on what changed:
+- **Phase 1a:** steps 1–3 of phase 1a still apply (no crawler, the production question for an `isProduction`
+  environment, the roles to crawl and the signed-out rule), and so does step 2b. Then:
+  - Re-crawl only rows with a `crawlId` and status `COMPLETED`, `PARTIAL` or `FAILED` in `.sia/crawls.md`, with
+    `recrawl_app(projectId, environmentId, identityId, allowPosts: [])`. It repeats that scope's last crawl (start
+    page, limits, include/exclude) in safe mode. The empty `allowPosts` keeps every earlier POST closed until the
+    user says yes again, exactly as step 4 does; a `restore allowPosts: <list>` Note from an earlier checkpoint is
+    passed as that list instead.
+  - `not crawled` and `not allowed` rows are never re-crawled here: run steps 2–3 for them again, which may
+    leave them as they are (a signed-out row of an app with identities stays `not crawled`).
+  - Diff `list_identities` against the rows: a role with no row is new since the last run. Crawl it as in step 4
+    (`crawl_app`); its row and its `.sia/delta.md` section are marked `added`.
+  - A 404 from `recrawl_app` (no finished crawl of the scope) means: `crawl_app` as in step 4. A 409 means: wait
+    on its `crawlId`. The 3-crawl limit and the waiting rules are the same.
 - **After each crawl ends:** `get_inventory_diff(projectId, environmentId, identityId)`. Write its summary, `added`,
   `removed`, `changed`, `notComparedScreens` and `affectedChecks` to `.sia/delta.md` (format in
   `references/coverage-report.md`). An empty diff ("Nothing changed") means that role needs no new work.
@@ -185,7 +196,8 @@ pipeline. Delta mode runs every phase, but only on what changed:
 2b. **Earlier crawls (#177).** When `list_crawls` is in your tool list, read it once per app and role before
    starting (`list_crawls(projectId, environmentId, identityId, limit: 1)`). If the latest crawl has a non-empty
    `allowPosts`, the user approved those read-only POSTs earlier: write `previous allowPosts: <n> endpoints` in that
-   row's Note. Phase 3 asks whether to restore them. Never pass them yourself before the user answers.
+   row's Note, with the list itself. Phase 3 asks whether to restore them.
+   Never pass them yourself before the user answers.
 3. **Roles to crawl.** One crawl per identity of the app's project (`list_identities`), each a role. An app with no
    identity gets one signed-out crawl (no `identityId`); an app with identities gets no signed-out crawl (its public
    pages come from the code). This replaces sia-system-model's "signed out first" in this pipeline. So the gap stays
@@ -273,8 +285,9 @@ Conflicts and Req-only items, the `DATA-` table, suites and schedule, the work p
 (optional). Ask in one message for: approval, which `DATA-` accounts may write, how each Conflict is to be
 read, each crawl `hint` from `.sia/crawls.md` (whether those endpoints may be added as read-only `allowPosts` for a
 later crawl; the answer goes in the final message's follow-ups), each `previous allowPosts` Note (whether to restore
-them: on "yes", re-crawl that role after the checkpoint with `recrawl_app(…, allowPosts: <the list from list_crawls>)`,
-or `crawl_app` with that list when `recrawl_app` is not available), and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
+them; like a `hint`, a "yes" is used on the next run, never by a crawl after the checkpoint: write
+`restore allowPosts: <list>` in that row's Note of `.sia/crawls.md` and list it in the final message's follow-ups.
+The next run passes that list as `allowPosts` for that role, and its diff is handled as a delta), and the alert channel **type (slack or telegram) and a name only**. Never ask for the webhook URL or bot
 token in chat. Record the answers in `.sia/plan.md` and `.sia/system-model.md`, then:
 - packages for accounts not cleared are dropped; their rows get Coverage `blocked: needs a writable test account`;
 - packages whose environment lacks `allowDataChanges: true` (or has `isProduction: true`) are dropped even when
