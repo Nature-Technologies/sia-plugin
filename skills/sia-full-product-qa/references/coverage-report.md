@@ -45,6 +45,33 @@ From the phase-5 health pass; phase 7 copies them into the follow-ups of `.sia/c
 - leaves data: Creates an order (<testId>) → /api/orders
 ````
 
+## `.sia/delta.md` (delta mode, ShipItAnyway #117)
+
+One section per app and role that was crawled again, written by the orchestrator from `get_inventory_diff`. The
+lists come straight from the tool. Nothing in this file deletes anything.
+
+````markdown
+# Delta: <product>
+
+Date: <YYYY-MM-DD>
+
+## <App> · <Role> (<environmentId>) · <fromCrawlId> → <toCrawlId>
+
+Summary: +6 elements, −2, ~1 changed, 3 checks affected · not compared: </reports (PARTIAL)>
+
+| Change | Screen | Kind | Name | Coverage / fields | Plan |
+|---|---|---|---|---|---|
+| added | /orders | button | Export CSV | untested | new row |
+| changed | /orders | button | Save order (was "Submit") | name | review CHK-… |
+| removed | /settings | link | Legacy billing | | mark removed; keep checks |
+
+Affected checks (review, never delete): <code> <name> (removed: <element>), …
+
+## <App> · <New role> (<environmentId>) · added · <crawlId>
+
+New role since the last run: first crawl, every element is new. Plan it like a full run for this role.
+````
+
 ## `.sia/crawls.md` (phase 1a)
 
 One row per app and role crawled. The orchestrator fills it from `crawl_app` and `get_crawl` (never from element
