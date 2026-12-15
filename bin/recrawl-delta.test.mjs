@@ -69,3 +69,10 @@ test('a yes to restoring earlier POSTs is used on the next run, not by a crawl a
 test('the user decides between a full run and delta mode', () => {
   assert.match(deltaText(), /"full run" or "rebuild"/);
 });
+
+test('a full run honours a recorded restore too: step 4 passes the restore list, and the Note stays until a crawl used it', () => {
+  const step4 = /\n4\. \*\*Start\*\*([\s\S]*?)\n5\. \*\*Wait\.\*\*/.exec(qa);
+  assert.ok(step4, 'no phase 1a step 4');
+  assert.match(step4[1], /`restore allowPosts: <list>` Note/);
+  assert.match(step4[1], /until a crawl has used it/);
+});

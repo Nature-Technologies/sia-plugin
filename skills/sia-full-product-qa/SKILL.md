@@ -207,6 +207,9 @@ phase, but only on what changed:
    every time: the server keeps `allowPosts` from the project's previous crawl when it is left out, so an empty list
    is what makes this crawl open no POST endpoint. Hold **at most 3 crawls queued or running**; start the next as
    one ends.
+   - A `restore allowPosts: <list>` Note on that row of `.sia/crawls.md` (the user said yes at an earlier
+     checkpoint): pass that list instead of `[]`, in a full run, in delta mode and in its 404 fallback alike. Keep
+     the Note on the rewritten row until a crawl has used it; then replace it with `allowPosts restored: <n> endpoints`.
    - 409 "already queued or running for this scope": wait on the `crawlId` it returns (it counts toward the 3);
      start no second one; Note `existing crawl (<mode from get_crawl>)`. A `write` one is still used for the
      inventory (this run started no write); its Note reads `existing crawl (write), not started by this run` and
