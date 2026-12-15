@@ -130,8 +130,9 @@ on the site: crawl production only with the user's OK.
 6. `hint` in `get_crawl`: some screens load their data by POST and look empty in safe mode. Show the user the
    endpoints; add them to `allowPosts` (named endpoints only) and crawl again **only with the user's OK**.
 
-Source for these items: `crawl:<crawlId>` with the identity used. If the tool says the crawler is not enabled,
-use the manual exploration below.
+Source for these items: `crawl:<crawlId>` with the identity used. If the tool says the crawler is not enabled
+(server) or is off for this app, use the manual exploration below; for the app case, tell the user that someone with
+`plugin:manage` can turn it on in the app's Settings → MCP & plugin.
 
 ## On a live site (Observe)
 

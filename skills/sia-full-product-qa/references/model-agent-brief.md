@@ -27,7 +27,7 @@ one line. Nothing else.
   - `<role> · identity <identityId, or "signed out"> · environment <environmentId> · crawl <crawlId> · <COMPLETED / PARTIAL (<stop reason>)> · screens <n> · elements <n> · note <hint, or "none">`
   - or `<role> · identity <identityId> · blocked: crawl failed: <reason>`
 
-  or, when the app was not crawled at all, the single line `Inventory: <not allowed / not available (older server) / not enabled on the server> · roles <role> (<identityId>), …`
+  or, when the app was not crawled at all, the single line `Inventory: <not allowed / not available (older server) / not enabled on the server / off for this app> · roles <role> (<identityId>), …`
 
 ## Rules
 
@@ -56,7 +56,7 @@ one line. Nothing else.
      recording) only to confirm what an element does or to read text the inventory lacks, never to find screens.
    - A `PARTIAL` crawl's screens are good, but never prove "denied": a cell it did not reach is unknown.
    - A role marked `blocked: crawl failed: <reason>`, or an app marked `not allowed`, `not available (older
-     server)` or `not enabled on the server`: explore that role with `observe` (a read-only recording as that
+     server)`, `not enabled on the server` or `off for this app`: explore that role with `observe` (a read-only recording as that
      role's identity; if the crawl failed to sign in, use the code and requirements only), as sia-system-model
      says without the crawler, and write `[UNVERIFIED]: <role> not crawled: <reason>` under "Gaps and questions".
    - A crawl `hint` (screens that load data by POST): never ask for `allowPosts`; list the endpoints as a question.

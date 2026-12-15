@@ -73,7 +73,7 @@ Big products overflow one conversation. Keep the orchestrator's context short:
 1. **Crawl, then model.**
    - Crawl every app once per role (identity) in safe mode, at most 3 crawls at a time. A failed crawl marks that
      app and role `blocked: crawl failed: <reason>`; the pipeline continues. No `crawl_app` tool, or the crawler is
-     not enabled: model by exploration, as before.
+     not enabled (or off for one app): model that app, or every app, by exploration, as before.
    - Run `sia-system-model` on every app, in parallel, one sub-agent per app, at most 3 at a time, each with its
      app's inventory: screens and capabilities come from the crawl.
    - Then a product pass that lists hand-offs (`HOF-`, sia-system-model step 2, items 8–9) and writes the test-data plan (`DATA-`, sia-system-model step 2, items 8–9).
@@ -155,7 +155,9 @@ fresh run the suites do not exist yet: record "move to Known bugs suite" as a pe
 (format in `references/coverage-report.md`); the orchestrator reads that file and `get_crawl` summaries only.
 1. **No crawler.** `crawl_app` not in your tool list (an older server): start no crawl; every brief gets
    `Inventory: not available (older server)`. The first `crawl_app` answering "not enabled": stop crawling; every
-   app without a finished crawl gets `Inventory: not enabled on the server`. These apps are modelled by exploration
+   app without a finished crawl gets `Inventory: not enabled on the server`. A `crawl_app` answering "off for this
+   app" affects that app only: it gets `Inventory: off for this app` (someone with `plugin:manage` can turn it on in the
+   app's Settings → MCP & plugin) and the other apps are still crawled. These apps are modelled by exploration
    as before, get one row in `.sia/crawls.md` with that status, and the pipeline goes on.
 2. **Production.** Read each app's environment with `get_environment`. For one with `isProduction: true`, ask the
    user once whether the safe crawler may run there (the only question before the checkpoint). "No": that app gets
@@ -199,7 +201,7 @@ running; start the next as one returns. On a 429 "Too many active recording sess
 slug, and returns one line (path + counts). Its `INV` gives, per crawled role, `<modelled>/<inventory screens>`;
 each pair must be equal: if not, run the brief again once, then list the missing screens as `[UNVERIFIED]` gaps.
 Copy each role's modelled number into `.sia/crawls.md`. A row of `.sia/crawls.md` that is blocked, not allowed,
-not available or not enabled counts as not crawled from here on: no `get_ui_coverage`, `EL-` rows or health pass for
+not available, not enabled or off for this app counts as not crawled from here on: no `get_ui_coverage`, `EL-` rows or health pass for
 it, and the final message lists it as "not crawled: <reason>".
 
 Then the product pass (the orchestrator, or one sub-agent) merges them into
@@ -300,8 +302,10 @@ the row's existing `BUG-n` if it has one (never add a duplicate), else a new `BU
 Coverage `blocked: environment: <why>`.
 
 **Health pass (phase 5).** For every app and login that was crawled, call `generate_health_checks(projectId,
-environmentId, identityId)`. It needs `HEALTH_CHECKS_ENABLED` on the server; "not enabled" means skip the pass and
-say so in the final message. Pass `includeDataCycles: true` only for a login whose `DATA-` account was cleared for
+environmentId, identityId)`. It needs health checks on in Admin settings → MCP & plugin; "not enabled" means skip the pass
+for every app and say so in the final message. "Off for this app" skips only that app (someone with `plugin:manage`
+can turn it on in the app's Settings → MCP & plugin, and the final message says so); the other apps still get their
+pass. Pass `includeDataCycles: true` only for a login whose `DATA-` account was cleared for
 writing at the checkpoint. The drafts it makes stay quarantined and run only on a write-enabled environment.
 Results of this pass go to `.sia/triage.md` (the phase-5 working file): bugs in its Bugs table, everything else in its
 `## Health follow-ups` section, which phase 7 copies into `.sia/coverage.md`.

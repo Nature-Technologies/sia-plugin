@@ -65,8 +65,8 @@ Date: <YYYY-MM-DD> · Mode: safe (no data changes; a Note marks any existing wri
 ````
 
 Status is the crawl's own status from `get_crawl`; a blocked reason always goes in Note. An app that was not
-crawled has one row with Status `not allowed`, `not available (older server)` or `not enabled
-on the server`.
+crawled has one row with Status `not allowed`, `not available (older server)`, `not enabled
+on the server` or `off for this app`.
 
 ## `.sia/plan.md` (phase 3, the checkpoint page)
 
@@ -105,8 +105,8 @@ Copied from `.sia/crawls.md`: what the safe crawler found per app and role, and 
 | Back office | Support | blocked: crawl failed: login failed | – | – | explored by hand | fix this login in the web app |
 
 Blocked roles were modelled from the code and by hand; their elements are not counted until a crawl succeeds.
-An app not crawled at all: one row with Status `not allowed`, `not available (older server)` or `not enabled on
-the server`, and Modelled screens `explored by hand`.
+An app not crawled at all: one row with Status `not allowed`, `not available (older server)`, `not enabled on
+the server` or `off for this app`, and Modelled screens `explored by hand`.
 
 ## Conflicts and Req-only gaps
 

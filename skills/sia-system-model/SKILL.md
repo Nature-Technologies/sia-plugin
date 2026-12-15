@@ -80,7 +80,7 @@ safe crawler instead of clicking around (details: `references/extraction-guide.m
 5. Use `observe` only to understand what an element does, not to find it.
 - If `get_crawl` returns a `hint` (screens that load data by POST look empty in safe mode), pass it on to the user
   with the endpoints listed. **Never add `allowPosts` without the user's OK.**
-- If the tool answers "not enabled", or there is no identity for a role, fall back to the exploration below and
+- If the tool answers "not enabled" or "off for this app", or there is no identity for a role, fall back to the exploration below and
   say so (which roles were crawled and which were explored by hand).
 
 **Screen states (ShipItAnyway #115).** A crawl sees only the data that happens to exist, so controls that appear in
