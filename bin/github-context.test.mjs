@@ -12,5 +12,5 @@ test('list_runs names the GITHUB trigger and get_run names ciContext', () => {
 });
 test('the error catalog explains egress_blocked and mapping_removed', () => {
   assert.match(errors, /`egress_blocked: the page tried to reach/);
-  assert.match(errors, /`mapping_removed`/);
+  assert.match(errors, /"mapping_removed"/);
 });
