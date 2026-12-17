@@ -63,6 +63,8 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | PASSED but `previousAttempts` non-empty | Passed on retry: flaky | Treat as a failure to investigate; see Flaky checks in SKILL.md |
 | 429 in the trace on login | Login rate limit (10 / 5 min per IP; all runs share the worker IP) | Use identities; stagger schedules; rerun later |
 | A step takes ~30 s then passes | Waiting on a default timeout somewhere (or a platform stall on older servers) | Trace: find the call that waited; compare with a lone rerun |
+| `egress_blocked: the page tried to reach <host>, a private or metadata address` (run `trigger` GITHUB, preview URL) | A run against a GitHub pull request preview may only reach public hosts | Not a check failure: point the check at the preview's public URL, or ask an admin to allow the host in the environment's preview hosts |
+| Run has `ciContext` and its GitHub check stays in progress or ends `mapping_removed` | The repo mapping was deleted while the check was open | Not a check failure: an admin recreates the mapping in the app's Settings → Integrations; rerun from GitHub |
 
 ## API tests
 
