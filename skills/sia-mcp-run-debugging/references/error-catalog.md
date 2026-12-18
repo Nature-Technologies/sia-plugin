@@ -86,7 +86,10 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | `Checksum does not match: expected X, got Y.` | The stored content has another SHA-256 than the one declared | Upload it again; check the file did not change on disk |
 | `File "name" is not ready (status).` | The request uses a file still uploading or verifying, or one that failed | Wait for `get_api_file` to show `ready`, or upload it again |
 | `File "name" expired on YYYY-MM-DD; upload it again.` | The file was unused past its retention | `upload_api_file` again and use the new `fileId` in the request |
-| `API file not found or not accessible: <id>` | The `fileId` is wrong, belongs to another app, or was deleted | `list_api_files` and use an id from this app; upload it again if it was deleted |
+| `API file not found or not accessible: <id>` | The `fileId` is wrong, belongs to another test or app, or was deleted | `list_api_files(projectId, testId)` and use one of this test's ids; otherwise `upload_api_file(projectId, testId, path)` for this test |
+| `testId is required.` (400) | `upload_api_file` without the test the file is for | Save the test first, then upload with its `testId` |
+| `Test not found` (404) on an upload | The `testId` is wrong or belongs to another app | Use the id `save_test` returned, in the same `projectId` |
+| `API files belong to API tests.` (400) | The `testId` is a browser (UI) test | Upload for an API test; browser uploads use fixtures |
 | `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun needs a file that was deleted or expired (only a rerun checks its input files) | Upload it again, update the request's `fileId`, run the test again |
 | `File is used by N test(s): names.` (409, at most 5 names, then `…`) | `delete_api_file` on a file a test still uses | `update_test` those tests to another file first, then delete |
 | `File storage is unavailable.` (503) | The storage service is down or misconfigured | An environment problem: tell an admin; retry later |
