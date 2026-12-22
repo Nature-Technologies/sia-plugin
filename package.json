@@ -2,10 +2,10 @@
   "name": "sia-plugin",
   "version": "0.0.0",
   "private": true,
-  "description": "ShipItAnyway MCP connection and website-testing skills for OpenCode (also a Claude Code and Codex plugin).",
+  "description": "ShipItAnyway MCP connection and website-testing skills for OpenCode (also a Claude Code, Codex and Antigravity plugin).",
   "type": "module",
   "main": "opencode/index.js",
   "bin": { "sia-plugin": "bin/install.mjs" },
-  "scripts": { "test": "node --test bin/element-checklist.test.mjs bin/probe.test.mjs bin/recrawl-delta.test.mjs" },
+  "scripts": { "test": "node --test bin/element-checklist.test.mjs bin/probe.test.mjs bin/recrawl-delta.test.mjs bin/skill-size.test.mjs" },
   "repository": { "type": "git", "url": "git+https://github.com/Nature-Technologies/sia-plugin.git" }
 }

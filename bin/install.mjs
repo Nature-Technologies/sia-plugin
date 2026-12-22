@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Installs the sia plugin into Claude Code, Codex and OpenCode, and stores the ShipItAnyway MCP token where each
+// Installs the sia plugin into Claude Code, Codex, OpenCode and Antigravity, and stores the ShipItAnyway MCP token where each
 // one reads it. Safe to run again: it replaces the stored token and leaves the installs alone.
 //   npx github:Nature-Technologies/sia-plugin [--url https://<host>/mcp] [--token-stdin]
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`Usage: npx github:Nature-Technologies/sia-plugin [--url https://<host>/mcp] [--token-stdin]
 
-Installs the sia plugin into every agent found (claude, codex, opencode) and stores your MCP token.
+Installs the sia plugin into every agent found (claude, codex, opencode, agy) and stores your MCP token.
   --url          ShipItAnyway MCP endpoint (default ${DEFAULT_URL})
   --token-stdin  Read the token from stdin instead of prompting`);
   process.exit(0);
@@ -173,12 +173,24 @@ function setupOpenCode(token) {
   return setUserEnv(token);
 }
 
+const notes = [];
+function setupAntigravity() {
+  // agy reinstalls in place, so this also updates. Its token is a plugin variable that only agy's own /plugin
+  // dialog (or the Antigravity app's Plugins page) can fill in: there is no file or flag for it.
+  const r = run('agy', ['plugin', 'install', REPO]);
+  if (r.status !== 0) return `\`agy plugin install\` failed: ${(r.stderr || r.stdout).trim().split('\n').pop()}`;
+  notes.push('Antigravity: run `agy`, open /plugin, turn on sia and paste the token. The plugin stays off until then.');
+  if (customUrl) notes.push(`Antigravity: the plugin connects to ${DEFAULT_URL}; for ${url}, see "Antigravity: other server" in the README.`);
+  return null;
+}
+
 const agents = [
   ['Claude Code', 'claude', setupClaude],
   ['Codex', 'codex', setupCodex],
   ['OpenCode', 'opencode', setupOpenCode],
+  ['Antigravity', 'agy', setupAntigravity],
 ].filter(([, cmd]) => run(cmd, ['--version']).status === 0);
-if (!agents.length) fail('None of claude, codex or opencode is on PATH. Install one, then run this again.');
+if (!agents.length) fail('None of claude, codex, opencode or agy is on PATH. Install one, then run this again.');
 console.log(`Found: ${agents.map(([name]) => name).join(', ')}`);
 
 const token = args.includes('--token-stdin')
@@ -196,8 +208,9 @@ for (const [name, , setup] of agents) {
   failed ||= Boolean(problem);
 }
 
-console.log(`\nThe token is stored in plain text in:\n${stored.map((s) => `  ${s}`).join('\n')}`);
+if (stored.length) console.log(`\nThe token is stored in plain text in:\n${stored.map((s) => `  ${s}`).join('\n')}`);
 console.log('Restart open terminals, IDEs and agent apps so they pick it up.');
 if (agents.some(([name]) => name === 'OpenCode')) console.log('OpenCode: also run `opencode service restart`.');
+for (const note of notes) console.log(note);
 console.log('Run this again to replace the token.');
 if (failed) process.exit(1);

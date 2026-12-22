@@ -6,7 +6,9 @@ import test from 'node:test';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const toolRef = read('skills/sia-mcp-website-testing/references/tool-reference.md');
-const qa = read('skills/sia-full-product-qa/SKILL.md');
+// The phase detail lives in references the SKILL.md tells the agent to read (skill-size.test.mjs checks that).
+const qa = ['SKILL.md', 'references/phases-triage-to-checkpoint.md', 'references/phases-build-to-report.md']
+  .map((f) => read(`skills/sia-full-product-qa/${f}`)).join('\n');
 const brief = read('skills/sia-full-product-qa/references/model-agent-brief.md');
 const report = read('skills/sia-full-product-qa/references/coverage-report.md');
 

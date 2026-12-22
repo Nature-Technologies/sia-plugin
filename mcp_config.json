@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "shipitanyway": {
+      "serverUrl": "https://sia.inworkglobal.com/mcp",
+      "headers": { "Authorization": "Bearer ${SIA_MCP_TOKEN}" },
+      "variables": [
+        {
+          "name": "SIA_MCP_TOKEN",
+          "title": "ShipItAnyway API token",
+          "description": "The sia_… token from ShipItAnyway → Access → API tokens, created with the SIA plugin (MCP) preset.",
+          "link": "https://sia.inworkglobal.com"
+        }
+      ]
+    }
+  }
+}

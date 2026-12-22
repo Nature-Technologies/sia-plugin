@@ -1,6 +1,6 @@
 # sia-plugin
 
-ShipItAnyway for coding agents. One repository, installable in **Claude Code**, **Codex** and **OpenCode**:
+ShipItAnyway for coding agents. One repository, installable in **Claude Code**, **Codex**, **OpenCode** and **Antigravity** (on its own or inside T3 Code):
 
 - **MCP connection** to a hosted ShipItAnyway server (`shipitanyway`), authenticated with a bearer token from
   the `SIA_MCP_TOKEN` environment variable.
@@ -12,7 +12,7 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     manual and hybrid checks with descriptions for testers, UI tests and layout rules (screens, sizes, pictures),
     and product flows across apps and logins
     (references: tool reference, steps and selectors, recipes, manual and hybrid, flows and products,
-    describing existing checks).
+    describing existing checks, screen sizes and UI tests).
   - `sia-mcp-api-testing`: write API tests (request steps, no browser) by trying requests with
     `send_api_request` or importing an OpenAPI, Postman, cURL or SIA JSON file, chain a login token, clean up, poll,
     then prove them with runs and compare each request's expected result with the response (references: request
@@ -21,7 +21,7 @@ ShipItAnyway for coding agents. One repository, installable in **Claude Code**, 
     (references: error catalog, artifacts; `scripts/trace-summary.mjs` summarises a trace with Node).
   - `sia-full-product-qa`: test a whole product or app end to end from one request: triage, a model of every app
     and its hand-offs, one checkpoint with the user, parallel build of every check and flow as drafts proven by
-    two real runs, standard suites and schedules, and a coverage report (references: model-agent brief,
+    two real runs, standard suites and schedules, and a coverage report (references: the two phase guides, model-agent brief,
     work-package brief, coverage report with the `.sia/triage.md`, `.sia/plan.md` and `.sia/coverage.md` formats).
 - **Auto-update** in each harness (see below).
 
@@ -36,7 +36,7 @@ ShipItAnyway → Access, created with the **SIA plugin (MCP)** preset.
 npx github:Nature-Technologies/sia-plugin
 ```
 
-It finds which of `claude`, `codex` and `opencode` are installed, asks for the token (hidden), checks it against
+It finds which of `claude`, `codex`, `opencode` and `agy` are installed, asks for the token (hidden), checks it against
 the server, installs the plugin in each agent, and stores the token where that agent reads it, desktop apps
 included:
 
@@ -45,6 +45,7 @@ included:
 | Claude Code | `env` in `~/.claude/settings.json` |
 | Codex | `[mcp_servers.shipitanyway]` in `~/.codex/config.toml` |
 | OpenCode | user environment variable (Windows), or `~/.config/sia/env` (owner-only), loaded from `~/.zshrc` / `~/.bashrc` + `~/.profile` |
+| Antigravity | not stored by the installer: paste it once in `agy` → `/plugin` (see [Antigravity](#antigravity)) |
 
 Then restart open terminals and agent apps (OpenCode: `opencode service restart`). Run it again to replace the
 token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-stdin` to pipe the token in
@@ -149,6 +150,7 @@ plain text either way; if a file leaks, revoke the token in ShipItAnyway → Acc
 | Claude Code | `claude mcp list`: `plugin:sia:shipitanyway … ✘ Failed to connect … HTTP 401` |
 | Codex | No error: the `shipitanyway` tools are simply absent |
 | OpenCode | `opencode mcp list`: `✗ shipitanyway  failed: … (HTTP 401)` |
+| Antigravity | `agy plugin list` shows `"enabled": false` for `sia` until the token is filled in |
 
 Check from the same place the agent starts: `echo ${SIA_MCP_TOKEN:+set}` (macOS/Linux) or
 `[bool]$env:SIA_MCP_TOKEN` (PowerShell). An app started from the Dock or Start menu may still not see it;
@@ -208,6 +210,38 @@ commit is installed and the plugin reloads. Install with exactly the specifier a
 different one, set `SIA_PLUGIN_SPEC` to that specifier. Set `SIA_PLUGIN_NO_UPDATE=1` to turn updates off. Manual
 update: the same `opencode plugin update …` command.
 
+## Antigravity
+
+```bash
+agy plugin install https://github.com/Nature-Technologies/sia-plugin
+```
+
+The plugin installs switched off. Run `agy`, open `/plugin`, turn on **sia** and paste the token when asked (or use
+the Plugins page of the Antigravity app). Antigravity does not read `SIA_MCP_TOKEN` from the environment: MCP
+configs there take values only from the plugin's declared variables, so the token is stored by Antigravity
+itself.
+
+Check it: `agy plugin list` shows `sia` with `"enabled": true`. The server appears as `sia_shipitanyway`.
+
+**T3 Code.** T3 Code runs Antigravity with its own profile, but plugins (`~/.gemini/config/plugins`) and plugin
+tokens (`~/.config/antigravity/plugin-secrets.json`) live in your home folder, which both share. Install and
+turn on the plugin once with `agy` as above, then start a new Antigravity thread in T3 Code. No `agy` on your PATH? T3 Code's
+bundled copy is the same CLI: `~/.t3/tools/antigravity-acp/<platform>/versions/<id>/antigravity`.
+
+**Updates.** Antigravity does not update plugins installed from git. Run the install command again, or rerun
+the `npx` installer.
+
+### Antigravity: other server
+
+The plugin's server URL is fixed: Antigravity MCP configs have no defaults or URL variables. For a self-hosted
+server, register it yourself and leave the plugin's server off:
+
+```bash
+agy mcp add --header "Authorization: Bearer sia_xxx" shipitanyway https://<host>/mcp
+```
+
+For the skills, copy `skills/` as in [Other agents](#other-agents).
+
 ## Other agents
 
 Any agent that reads Agent Skills can use `skills/` directly. Copy or link each folder in `skills/` into
@@ -223,9 +257,10 @@ at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Updat
 | `.mcp.json`, `claude/hooks.json` | Claude Code (the hook lives outside `hooks/`, which Codex would also load) |
 | `.codex-plugin/plugin.json`, `codex/mcp.json` | Codex |
 | `package.json`, `opencode/index.js` | OpenCode |
-| `bin/install.mjs` | `npx` installer for all three |
+| `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity (it ignores `.mcp.json`) |
+| `bin/install.mjs` | `npx` installer for all four |
 
 ## Adding a skill
 
 Create `skills/<name>/SKILL.md`, with `name` (lowercase, hyphens, the same as the folder) and a `description` of
-when to use it. All three harnesses pick it up. Merge to `main`, and users receive it on their next update.
+when to use it. All four harnesses pick it up. Antigravity loads only the first 24,000 bytes of a `SKILL.md` body; keep bodies under that and move detail to `references/`. Merge to `main`, and users receive it on their next update.

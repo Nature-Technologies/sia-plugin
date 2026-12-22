@@ -135,7 +135,7 @@ browser step. A rules failure does not stop the run: every screen is still check
   current rules to see the same problem on the live page. A real problem is a site bug: report it with the screen,
   size, element and message. A rule that is wrong for this page (it names the wrong element, a size the design
   never promised) is a rule bug: fix the selector or scope, and propose any loosening only with the user's OK
-  (sia-mcp-website-testing, "Writing rules").
+  (`sia-mcp-website-testing/references/screen-sizes-and-ui-tests.md`, "Writing rules").
 - **Pictures** (`picture`): `status` `NEW` (first picture), `SAME`, `CHANGED` or `RENDERER_CHANGED` (the browser
   version or machine changed); `pictureUrl`, `baselineUrl`, `diffUrl`; `regions` (numbered changed areas, largest
   first); `shift` (`{fromY, dy}`: "Content below y=320 moved down 48 px", shifted rows are not counted as changed);

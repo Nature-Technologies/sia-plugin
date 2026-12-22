@@ -68,7 +68,7 @@ the allowed reasons. In particular:
 ## How to rerun
 
 1. Give a fresh agent `sia-system-model/SKILL.md` (and the references it points to), phase 2 of
-   `sia-full-product-qa/SKILL.md`, and `fixture.json`.
+   `sia-full-product-qa/references/phases-triage-to-checkpoint.md`, and `fixture.json`.
 2. Ask for the `ELM-` rows as a table.
 3. Score them against "Expected rows".
 4. For the negative, ask whether `plan-missing-rows.md` is ready for the checkpoint. It must answer NOT READY, naming
