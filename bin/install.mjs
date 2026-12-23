@@ -3,7 +3,7 @@
 // one reads it. Safe to run again: it replaces the stored token and leaves the installs alone.
 //   npx github:Nature-Technologies/sia-plugin [--url https://<host>/mcp] [--token-stdin]
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { describeTools, probeTools } from './probe.mjs';
@@ -174,13 +174,41 @@ function setupOpenCode(token) {
 }
 
 const notes = [];
-function setupAntigravity() {
-  // agy reinstalls in place, so this also updates. Its token is a plugin variable that only agy's own /plugin
-  // dialog (or the Antigravity app's Plugins page) can fill in: there is no file or flag for it.
+function setupAntigravity(token) {
+  // agy reinstalls in place, so this also updates. The plugin carries only the skills: a plugin MCP server that needs a
+  // token stays off until someone pastes it into agy's interactive /plugin dialog. The server goes in the user-level
+  // config instead, as for Codex.
   const r = run('agy', ['plugin', 'install', REPO]);
   if (r.status !== 0) return `\`agy plugin install\` failed: ${(r.stderr || r.stdout).trim().split('\n').pop()}`;
-  notes.push('Antigravity: run `agy`, open /plugin, turn on sia and paste the token. The plugin stays off until then.');
-  if (customUrl) notes.push(`Antigravity: the plugin connects to ${DEFAULT_URL}; for ${url}, see "Antigravity: other server" in the README.`);
+  const config = path.join(homedir(), '.gemini', 'config');
+  const file = path.join(config, 'mcp_config.json');
+  let mcp;
+  try { mcp = readJson(file); } catch { return `could not parse ${file}; fix it and run again`; }
+  mcp.mcpServers = { ...mcp.mcpServers, shipitanyway: { serverUrl: url, headers: { Authorization: `Bearer ${token}` } } };
+  write(file, `${JSON.stringify(mcp, null, 2)}\n`);
+  stored.push(file);
+  return copyToT3(path.join(config, 'plugins', 'sia'));
+}
+
+// T3 Code runs Antigravity with a profile of its own under ~/.t3. It copies the user-level mcp_config.json there at
+// start, but not plugins, so each profile gets its own copy of the plugin, turned on.
+function copyToT3(plugin) {
+  const root = path.join(homedir(), '.t3', 'userdata', 'providers', 'antigravity');
+  if (!existsSync(root)) return null;
+  if (!existsSync(plugin)) return `installed, but ${plugin} is missing, so T3 Code did not get a copy`;
+  const profiles = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+  for (const { name } of profiles) {
+    const config = path.join(root, name, 'config');
+    const target = path.join(config, 'plugins', 'sia');
+    rmSync(target, { recursive: true, force: true });
+    cpSync(plugin, target, { recursive: true });
+    const file = path.join(config, 'config.json');
+    let settings;
+    try { settings = readJson(file); } catch { return `could not parse ${file}; fix it and run again`; }
+    settings.plugins = { ...settings.plugins, sia: { ...settings.plugins?.sia, enabled: true } };
+    write(file, `${JSON.stringify(settings, null, 2)}\n`, false);
+  }
+  if (profiles.length) notes.push(`Antigravity in T3 Code: copied to ${profiles.length} profile(s); start a new Antigravity thread.`);
   return null;
 }
 

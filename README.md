@@ -45,7 +45,7 @@ included:
 | Claude Code | `env` in `~/.claude/settings.json` |
 | Codex | `[mcp_servers.shipitanyway]` in `~/.codex/config.toml` |
 | OpenCode | user environment variable (Windows), or `~/.config/sia/env` (owner-only), loaded from `~/.zshrc` / `~/.bashrc` + `~/.profile` |
-| Antigravity | not stored by the installer: paste it once in `agy` → `/plugin` (see [Antigravity](#antigravity)) |
+| Antigravity | `mcpServers.shipitanyway` in `~/.gemini/config/mcp_config.json` (owner-only); T3 Code copies it into its own profile |
 
 Then restart open terminals and agent apps (OpenCode: `opencode service restart`). Run it again to replace the
 token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-stdin` to pipe the token in
@@ -150,7 +150,7 @@ plain text either way; if a file leaks, revoke the token in ShipItAnyway → Acc
 | Claude Code | `claude mcp list`: `plugin:sia:shipitanyway … ✘ Failed to connect … HTTP 401` |
 | Codex | No error: the `shipitanyway` tools are simply absent |
 | OpenCode | `opencode mcp list`: `✗ shipitanyway  failed: … (HTTP 401)` |
-| Antigravity | `agy plugin list` shows `"enabled": false` for `sia` until the token is filled in |
+| Antigravity | `agy mcp list` does not show `shipitanyway` |
 
 Check from the same place the agent starts: `echo ${SIA_MCP_TOKEN:+set}` (macOS/Linux) or
 `[bool]$env:SIA_MCP_TOKEN` (PowerShell). An app started from the Dock or Start menu may still not see it;
@@ -212,35 +212,28 @@ update: the same `opencode plugin update …` command.
 
 ## Antigravity
 
+Needs `agy` 1.6 or newer (`agy update`); older versions reject the plugin ("missing plugin.json").
+
 ```bash
 agy plugin install https://github.com/Nature-Technologies/sia-plugin
+agy mcp add --header "Authorization: Bearer sia_xxx" shipitanyway https://sia.inworkglobal.com/mcp
 ```
 
-The plugin installs switched off. Run `agy`, open `/plugin`, turn on **sia** and paste the token when asked (or use
-the Plugins page of the Antigravity app). Antigravity does not read `SIA_MCP_TOKEN` from the environment: MCP
-configs there take values only from the plugin's declared variables, so the token is stored by Antigravity
-itself.
+The plugin carries the skills only. The MCP server goes in your own Antigravity config, because a plugin server
+that needs a token stays switched off until it is pasted into `agy`'s interactive `/plugin` dialog, and T3 Code
+has no such dialog. The `npx` installer does both steps without putting the token on a command line, and
+handles T3 Code as below. Use your own server's URL if you self-host.
 
-Check it: `agy plugin list` shows `sia` with `"enabled": true`. The server appears as `sia_shipitanyway`.
+Check it: `agy plugin list` shows `sia` with `"enabled": true`, and `agy mcp list` shows `shipitanyway`.
 
-**T3 Code.** T3 Code runs Antigravity with its own profile, but plugins (`~/.gemini/config/plugins`) and plugin
-tokens (`~/.config/antigravity/plugin-secrets.json`) live in your home folder, which both share. Install and
-turn on the plugin once with `agy` as above, then start a new Antigravity thread in T3 Code. No `agy` on your PATH? T3 Code's
-bundled copy is the same CLI: `~/.t3/tools/antigravity-acp/<platform>/versions/<id>/antigravity`.
+**T3 Code.** T3 Code runs Antigravity with a profile of its own,
+`~/.t3/userdata/providers/antigravity/<id>/config`. It copies your `mcp_config.json` there when it starts, so the
+server needs nothing more, but it does not copy plugins. The `npx` installer copies the plugin into each profile
+and turns it on there. By hand: copy `~/.gemini/config/plugins/sia` to `<profile>/config/plugins/sia`, and set
+`"plugins": { "sia": { "enabled": true } }` in `<profile>/config/config.json`. Then start a new Antigravity thread.
 
-**Updates.** Antigravity does not update plugins installed from git. Run the install command again, or rerun
-the `npx` installer.
-
-### Antigravity: other server
-
-The plugin's server URL is fixed: Antigravity MCP configs have no defaults or URL variables. For a self-hosted
-server, register it yourself and leave the plugin's server off:
-
-```bash
-agy mcp add --header "Authorization: Bearer sia_xxx" shipitanyway https://<host>/mcp
-```
-
-For the skills, copy `skills/` as in [Other agents](#other-agents).
+**Updates.** Antigravity does not update plugins installed from git. Rerun the `npx` installer, which also
+refreshes the T3 Code copies.
 
 ## Other agents
 
@@ -257,7 +250,7 @@ at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Updat
 | `.mcp.json`, `claude/hooks.json` | Claude Code (the hook lives outside `hooks/`, which Codex would also load) |
 | `.codex-plugin/plugin.json`, `codex/mcp.json` | Codex |
 | `package.json`, `opencode/index.js` | OpenCode |
-| `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity (it ignores `.mcp.json`) |
+| `.antigravity-plugin/plugin.json` | Antigravity (skills only; it ignores `.mcp.json`) |
 | `bin/install.mjs` | `npx` installer for all four |
 
 ## Adding a skill
