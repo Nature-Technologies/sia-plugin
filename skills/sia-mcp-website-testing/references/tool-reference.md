@@ -16,7 +16,6 @@ the tool's schema, trust the schema.
 | `get_test` | `testId` | full check: goal, mode, steps (with indices and people fields), identity, retries, quarantine, data cases (secrets masked), and `leftData`: `{ runId, at, resources: [{ resource, creates }] }` when the check's latest run that wrote data created items it did not delete, else `null` (always `null` while the server's health-checks flag is off). A draft with `leftData` is not promoted |
 | `list_suites` | `projectId` | suites with their check ids |
 | `list_identities` | `projectId` | saved logins (session state never returned) |
-| `list_fixtures` | `projectId` | uploadable files, for `upload` steps |
 
 ## Recording (one live browser session per MCP connection)
 
@@ -33,7 +32,7 @@ The step-recording tools (`navigate`, `click`, `type`, `select`, `upload`, `asse
 | `click` | `selector` | |
 | `type` | `selector, value` | Records `fill`; `value` may be `{{VAR}}` |
 | `select` | `selector, value` | Records `selectOption` |
-| `upload` | `selector, fixtureId` | Fixture from `list_fixtures` |
+| `upload` | `selector, path \| fileIds, via?` | Exactly one of `path` and `fileIds`. Puts the files on the page and records the step: see "Upload steps" below |
 | `assert` | `kind, selector?, expected?, attribute?, not?, exact?, nth?, timeout?` | kinds: visible, hidden, text, value, url, title, checked, count, attribute, enabled |
 | `wait` | `for=selector\|url, selector?, url?, exact?, timeout?` | Records `waitForSelector` / `waitForURL` |
 | `finish_recording` | – | Stops the browser, returns the recorded steps |
@@ -60,6 +59,28 @@ The backend allows 5 recording sessions at once across all users; on 429 "Too ma
 `description`. Save warnings and `find_missing_text` flag "Step N (index N-1) has no expected result" for steps
 whose action is any `assert*`, `waitForURL`, `waitForSelector` or `manual`.
 
+## Upload steps
+
+Files belong to the check or flow that sends them (plus older "app files", which any check of the app may use).
+
+- **In a recording**, `upload` takes `path` (one file, uploaded first) or `fileIds` (up to 20). `fileIds` reach only
+  the files this recording already uploaded and the app files, never a saved check's own files. `via` is `input`,
+  `chooser` (click the target, answer the file chooser) or `drop` (drag and drop, at most 10 MB in total per step);
+  omit it to decide from the target (a file input takes the files, anything else is clicked).
+- **`path` is read on the MCP server's disk**, and only inside the `uploads` folder of the MCP server package
+  (`mcp-server/uploads`; `/app/mcp-server/uploads` in Docker). Relative paths resolve against it. Over HTTP that is not
+  your machine: the user copies or mounts the file there, or attaches it in the web app.
+- A file uploaded with `path` is held by the recording until `save_test` or `save_flow` claims it. Unsaved, it is
+  deleted after 24 hours. If the backend restarts, `upload` answers `Recording not found`: start the recording again.
+  If the step fails after the upload, the error gives the `fileIds` to retry with.
+- **Recorded steps saved by another tool** (`create_test`, `update_test`, `create_flow`, `update_flow`): pass that
+  `recordingId`, so the save keeps the files.
+- **A saved check or flow**: `upload_api_file(projectId, testId, path)`, then `update_test` / `update_flow` with a step
+  `{action: 'upload', selector, files: [fileId], options: {uploadVia?}}`. For a flow, `testId` is the flow's id and
+  `projectId` the app of the nearest `switchSession` before the step.
+- A step may be saved with no files (the UI recorder and import leave it so), but its run fails until files are
+  attached.
+
 ## Editing checks
 
 | Tool | Parameters | Notes |
@@ -78,7 +99,7 @@ See **sia-mcp-api-testing** for the workflow and the request step fields.
 | Tool | Parameters | Notes |
 |---|---|---|
 | `send_api_request` | `projectId, step, environmentId?, baseUrl?, variables?, testId?, dataCaseName?` | Needs `checks:edit`. Sends one request step now (nothing is saved) and returns the masked request, the response, each assertion's result and the extracted values. Pass the `variables` a send returned to the next one; secret extracts come back sealed (valid 30 minutes). 30 sends a minute. A write on a `protected` environment is refused (409). To send a stored file, pass the `testId` that owns it |
-| `upload_api_file` | `projectId, testId, path` | Needs `checks:read` and `checks:edit` (it polls `get_api_file`). `testId` is a saved API test: the file belongs to it and only it can send the file. Streams a local file into the API file store (hashed first, sent in parts) and waits until it is `ready`: returns `{fileId, size, sha256, status}`. Use the `fileId` as a `file` body or a multipart file part in that test |
+| `upload_api_file` | `projectId, testId, path` | Needs `checks:read` and `checks:edit` (it polls `get_api_file`). `testId` is a saved check, flow or API test: the file belongs to it and only it can send the file. `path` must be inside the `uploads` folder of the MCP server package, on the MCP server's disk (see "Upload steps"). Streams the file into the file store (hashed first, sent in parts) and waits until it is `ready`: returns `{fileId, size, sha256, status}`. Use the `fileId` in an upload step's `files`, or as a `file` body or a multipart file part in that API test |
 | `list_api_files` | `projectId, testId?` | Needs `checks:read`. With `testId`: that test's files plus the app's older shared files; without: every file in the app. Each: id, filename, size, status, sha256, expiry, `usedBy` count, `testId` (null for an older shared file) |
 | `get_api_file` | `projectId, fileId` | Needs `checks:read`. One file with `usedBy`: the tests that reference it |
 | `delete_api_file` | `projectId, fileId` | Needs `checks:edit`. Refused (409) while a test uses the file |

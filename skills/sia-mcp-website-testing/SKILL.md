@@ -94,7 +94,7 @@ For a test that crosses apps or logins (for example admin creates a dealer, then
 flow: start with `list_organizations` / `list_products` and follow `references/flows-and-products.md`.
 
 - `list_projects` → project id. `list_environments(projectId)` → environment ids and **variable keys**
-  (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`, `list_fixtures`.
+  (values are write-only and never returned). `list_tests`, `list_suites`, `list_identities`.
 - Then `find_missing_text(projectId | productId)`, with those ids: it lists what lacks a goal, description or
   title. Gaps are yours to fill (`references/describe-existing.md`). If `find_missing_text` is not in your tool
   list (a token without `checks:read`, or an older server), skip the scan without stopping, and fill gaps only in

@@ -37,7 +37,25 @@ Messages as they appear in `get_run` (`error` and `stepResults[].error`). `N` is
 | `Negate (not) is only valid on assertions.` | `not` on a non-assert step | Remove it |
 | `Unresolved template variable in step N: …` | A `{{VAR}}` has no value in the environment or data case | `list_environments` keys; `set_environment_variables`; check spelling and case |
 | `keyboardPress failed: key is required…` / `<action> failed: selector is required…` | Incomplete step | Add the missing field |
-| `Fixture not found or not accessible: <id>` | Wrong fixture id or another project | `list_fixtures` |
+
+## Upload steps
+
+`…` below is `Step N "title"`. A run that fails with one of those is not retried, except where noted.
+
+| Message (pattern) | Cause | Fix |
+|---|---|---|
+| `…: no file attached.` | The step has no files (saved empty, recorded in the web UI, or imported) | `upload_api_file` for this check, then `update_test` the step's `files` |
+| `…: a file it names no longer exists; attach a file again.` | Deleted file, another check's file, or a flow step whose app (nearest Switch) differs | Upload again for this check or flow and update `files` |
+| `…: file "name" expired on YYYY-MM-DD; upload it again.` | Past the app's file retention | Upload again, update `files` |
+| `…: file "name" is not ready (status).` | Still uploading or verifying, or failed | `get_api_file` until `ready`, or upload again |
+| `…: the stored content of "name" is missing; upload it again.` | The object is gone from the store | Upload again |
+| `…: reading file "name" from storage took too long.` | The store stalled (may be retried) | Retry; check the storage service |
+| `…: drag and drop takes up to 10 MB in total; this step has N MB.` | Files too large for `drop` | `options.uploadVia` `input` or `chooser` |
+| `…: this input takes one file; the step has N.` | The input or chooser is not `multiple` | One file per step |
+| `…: clicking the target opened no file chooser within N s.` | Wrong target, or the page was not ready (may be retried) | Target the button or the file input; add a wait before |
+| `API file not found or not accessible: <id>` (save or `upload`) | The id is unknown, another check's, or (in a recording) a saved check's own file | Use a file of this check; in a recording upload with `path` |
+| `path must be a file inside <folder> (on the MCP server's disk): copy or mount the file there` | `path` is missing or outside the `uploads` folder | Ask the user to copy or mount it there, or to attach it in the web app |
+| `Recording not found` (404) on `upload` | The backend restarted, or the recording ended | Start a new recording |
 
 ## Identities (saved logins)
 
@@ -85,12 +103,11 @@ identity (server-side logout revokes the session for everyone). Give the logout 
 | `Uploaded size N does not match the declared size M.` | The file changed while uploading, or the upload was cut | Upload it again; do not edit the file during the upload |
 | `Checksum does not match: expected X, got Y.` | The stored content has another SHA-256 than the one declared | Upload it again; check the file did not change on disk |
 | `File "name" is not ready (status).` | The request uses a file still uploading or verifying, or one that failed | Wait for `get_api_file` to show `ready`, or upload it again |
-| `File "name" expired on YYYY-MM-DD; upload it again.` | The file was unused past its retention | `upload_api_file` again and use the new `fileId` in the request |
+| `File "name" expired on YYYY-MM-DD; upload it again.` | The file was unused past its retention | `upload_api_file` again and use the new `fileId` in the request or upload step |
 | `API file not found or not accessible: <id>` | The `fileId` is wrong, belongs to another test or app, or was deleted | `list_api_files(projectId, testId)` and use one of this test's ids; otherwise `upload_api_file(projectId, testId, path)` for this test |
 | `testId is required.` (400) | `upload_api_file` without the test the file is for | Save the test first, then upload with its `testId` |
 | `Test not found` (404) on an upload | The `testId` is wrong or belongs to another app | Use the id `save_test` returned, in the same `projectId` |
-| `API files belong to API tests.` (400) | The `testId` is a browser (UI) test | Upload for an API test; browser uploads use fixtures |
-| `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun needs a file that was deleted or expired (only a rerun checks its input files) | Upload it again, update the request's `fileId`, run the test again |
+| `This run's input file "name" is no longer available; upload it again and run the test.` (409) | A rerun needs a file that was deleted or expired (only a rerun checks its input files) | Upload it again, update the request's `fileId` or the upload step's `files`, run the test again |
 | `File is used by N test(s): names.` (409, at most 5 names, then `…`) | `delete_api_file` on a file a test still uses | `update_test` those tests to another file first, then delete |
 | `File storage is unavailable.` (503) | The storage service is down or misconfigured | An environment problem: tell an admin; retry later |
 | `No data moved for N ms.` | An upload or download stalled | Retry; check the network or the storage service |

@@ -59,12 +59,12 @@ token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-st
    | Scopes | Tools |
    | --- | --- |
    | none | `list_projects`, `list_organizations`, `list_products`, `get_product` |
-   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, fixtures, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `list_crawl_screens`, `get_layout_rules`, `get_layout_preview`, `get_health` (click-through health findings, needs health checks turned on in **Admin settings → MCP & plugin**) |
+   | `checks:read` | `list_tests`, `get_test`, `find_missing_text`, suites, identities (read), `get_crawl`, `list_ui_elements`, `get_ui_coverage`, `list_crawl_screens`, `get_layout_rules`, `get_layout_preview`, `get_health` (click-through health findings, needs health checks turned on in **Admin settings → MCP & plugin**) |
    | `checks:edit` | recording, saving checks, `create_test` (a check from steps, saved as a quarantined `[DRAFT]` and run once), suites, identities, tab tools, `save_value`, `accept_healed_selector`, `crawl_app` (safe crawl, needs the crawler turned on in **Admin settings → MCP & plugin**, and on for the app in its **Settings → MCP & plugin**, `plugin:manage`), `set_element_exclusion` (exclude a crawled element, with a reason), `generate_health_checks` and `set_health_ignore` (click-through health checks, need health checks on for the server and the app, same two places) |
-   | `checks:read` + `checks:edit` | `update_test`, `set_test_data_case`, `delete_test_data_case` |
+   | `checks:read` + `checks:edit` | `upload` (files onto a page in a recording), `update_test`, `set_test_data_case`, `delete_test_data_case` |
    | `checks:read` + `runs:trigger` | `test_layout_rules` (try layout rules on a screen without saving them) |
    | `checks:read` + `layouts:edit` | `set_layout_rules` (save the layout rules of a project, needs `baseVersion` from `get_layout_rules`) |
-   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON), `upload_api_file` (a local file into the API file store, for one saved API test; also needs `checks:read`), `delete_api_file` |
+   | `checks:edit` (API tests) | `send_api_request` (send one request step now; nothing saved), `import_api_tests` (OpenAPI, Postman, cURL, SIA JSON), `upload_api_file` (a file from the MCP server's `uploads` folder into the file store, for one saved check, flow or API test; also needs `checks:read`), `delete_api_file` |
    | `checks:read` (API files) | `list_api_files`, `get_api_file` (with the tests that use the file) |
    | `runs:read` | `list_runs`, `get_run`, `get_run_batch`, `get_run_exchanges` (an API run's requests and responses, masked) |
    | `runs:review` | `list_manual_tasks`, `get_manual_task` |

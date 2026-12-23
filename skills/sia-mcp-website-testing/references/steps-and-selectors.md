@@ -58,7 +58,7 @@ blank when you cannot say what it is for, and report it.
 | `press` | ✓ | key (`Enter`) | – | Key on an element |
 | `keyboardPress` | – | key | – | Key on the page |
 | `selectOption` | ✓ | option value/label | – | `<select>` |
-| `upload` | ✓ | fixture id | – | `list_fixtures` |
+| `upload` | ✓ | – | – | `files`: up to 20 file ids of this check or flow; `options.uploadVia`: `input`, `chooser`, `drop` (unset: decided from the target). See "Upload steps" in `tool-reference.md` |
 | `waitForSelector` | ✓ | – | – | Until visible |
 | `waitForURL` | – | – | URL regex | `exact: true` for literal |
 | `assertVisible` / `assertHidden` | ✓ | – | – | |

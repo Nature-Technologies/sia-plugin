@@ -135,12 +135,15 @@ An `option` element has no rows of its own: it is covered by its select's or com
 
 | Case | Kind | Technique | Build | n/a when |
 |---|---|---|---|---|
-| allowed-type | positive | equivalence | the form's valid check, with a file from `list_fixtures` | never |
+| allowed-type | positive | equivalence | the form's valid check, with a file uploaded to the check (`upload_api_file`) | never |
 | wrong-type | negative | equivalence | data case: a file outside `accept` | no `accept` and no rule observed |
 | too-large | negative | boundary | data case | no size limit observed or documented |
 | empty-file | negative | boundary | data case: a 0-byte file | never |
 | several | positive | equivalence | data case: two files | not `multiple` |
 | remove | negative | state transition | step: removing the chosen file leaves nothing to upload | the UI has no remove control (as observed) |
+
+For a data case to pick the file, the upload step has `value: "{{UPLOAD_FILE}}"` and no `files`; each case's
+`UPLOAD_FILE` is a file id uploaded to this check. `empty-file` is `blocked:` the file store refuses a 0-byte file.
 
 ### table
 
