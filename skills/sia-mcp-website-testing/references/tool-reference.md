@@ -80,6 +80,12 @@ Files belong to the check or flow that sends them (plus older "app files", which
   `projectId` the app of the nearest `switchSession` before the step.
 - A step may be saved with no files (the UI recorder and import leave it so), but its run fails until files are
   attached.
+- **One file per data case**: save the step with `value: "{{UPLOAD_FILE}}"` (any variable name) and no `files`; a
+  step that has `files` ignores `value`. The run puts the variable's value (data case or environment) in first, then
+  looks that file id up as it does an id in `files`. One variable holds one id: use `files` for several files.
+  `upload` in a recording cannot write this step: add it with `create_test` or `update_test`.
+  Save does not check the ids in data cases, so a wrong one fails at the upload step. A file id in a data case counts
+  as a use of the file (it is kept from deletion and expiry); an id kept only in an environment variable does not.
 
 ## Editing checks
 
