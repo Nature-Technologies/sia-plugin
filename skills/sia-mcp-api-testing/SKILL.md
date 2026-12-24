@@ -22,9 +22,11 @@ If `.sia/system-model.md` exists, build its check-plan rows whose type is API an
 ## Files
 
 Send a file as a request body, or check what a response returns, with the API file store. Each file belongs to one
-API test: only that test can send it (plus older "app files" from before files were per test).
+test: only that test can send it (plus older "app files" from before files were per test).
 1. Save the test first (`save_test`), so it has an id. A file cannot be uploaded for an unsaved test.
-2. `upload_api_file(projectId, testId, path)` streams a local file for that API test and waits until it is ready; it
+2. `upload_api_file(projectId, testId, path)` streams a file for that API test and waits until it is ready. `path` is on
+   the MCP server's disk and must be inside the `uploads` folder of the MCP server package (`mcp-server/uploads`;
+   `/app/mcp-server/uploads` in Docker): the user copies or mounts the file there, or uploads it in the web app. It
    returns `fileId`, `size`, `sha256`. `list_api_files(projectId, testId)` shows that test's files (and the app's
    older shared files); without `testId` it lists every file in the app. `get_api_file(projectId, fileId)` shows
    which tests use a file.
