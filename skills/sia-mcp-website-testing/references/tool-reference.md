@@ -1,7 +1,7 @@
 # ShipItAnyway MCP tool reference
 
 Tool names below are bare; your harness may prefix them (`mcp__shipitanyway__…`,
-`mcp__plugin_sia_shipitanyway__…`). The server is the source of truth: if a parameter here disagrees with
+`mcp__plugin_sia_shipitanyway__…`; Antigravity shows them under the server `shipitanyway`). The server is the source of truth: if a parameter here disagrees with
 the tool's schema, trust the schema.
 
 ## Discovery

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Installs the sia plugin into Claude Code, Codex and OpenCode, and stores the ShipItAnyway MCP token where each
+// Installs the sia plugin into Claude Code, Codex, OpenCode and Antigravity, and stores the ShipItAnyway MCP token where each
 // one reads it. Safe to run again: it replaces the stored token and leaves the installs alone.
 //   npx github:Nature-Technologies/sia-plugin [--url https://<host>/mcp] [--token-stdin]
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { describeTools, probeTools } from './probe.mjs';
@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`Usage: npx github:Nature-Technologies/sia-plugin [--url https://<host>/mcp] [--token-stdin]
 
-Installs the sia plugin into every agent found (claude, codex, opencode) and stores your MCP token.
+Installs the sia plugin into every agent found (claude, codex, opencode, agy) and stores your MCP token.
   --url          ShipItAnyway MCP endpoint (default ${DEFAULT_URL})
   --token-stdin  Read the token from stdin instead of prompting`);
   process.exit(0);
@@ -173,12 +173,52 @@ function setupOpenCode(token) {
   return setUserEnv(token);
 }
 
+const notes = [];
+function setupAntigravity(token) {
+  // agy reinstalls in place, so this also updates. The plugin carries only the skills: a plugin MCP server that needs a
+  // token stays off until someone pastes it into agy's interactive /plugin dialog. The server goes in the user-level
+  // config instead, as for Codex.
+  const r = run('agy', ['plugin', 'install', REPO]);
+  if (r.status !== 0) return `\`agy plugin install\` failed: ${(r.stderr || r.stdout).trim().split('\n').pop()}`;
+  const config = path.join(homedir(), '.gemini', 'config');
+  const file = path.join(config, 'mcp_config.json');
+  let mcp;
+  try { mcp = readJson(file); } catch { return `could not parse ${file}; fix it and run again`; }
+  mcp.mcpServers = { ...mcp.mcpServers, shipitanyway: { serverUrl: url, headers: { Authorization: `Bearer ${token}` } } };
+  write(file, `${JSON.stringify(mcp, null, 2)}\n`);
+  stored.push(file);
+  return copyToT3(path.join(config, 'plugins', 'sia'));
+}
+
+// T3 Code runs Antigravity with a profile of its own under ~/.t3. It copies the user-level mcp_config.json there at
+// start, but not plugins, so each profile gets its own copy of the plugin, turned on.
+function copyToT3(plugin) {
+  const root = path.join(homedir(), '.t3', 'userdata', 'providers', 'antigravity');
+  if (!existsSync(root)) return null;
+  if (!existsSync(plugin)) return `installed, but ${plugin} is missing, so T3 Code did not get a copy`;
+  const profiles = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+  for (const { name } of profiles) {
+    const config = path.join(root, name, 'config');
+    const target = path.join(config, 'plugins', 'sia');
+    rmSync(target, { recursive: true, force: true });
+    cpSync(plugin, target, { recursive: true });
+    const file = path.join(config, 'config.json');
+    let settings;
+    try { settings = readJson(file); } catch { return `could not parse ${file}; fix it and run again`; }
+    settings.plugins = { ...settings.plugins, sia: { ...settings.plugins?.sia, enabled: true } };
+    write(file, `${JSON.stringify(settings, null, 2)}\n`, false);
+  }
+  if (profiles.length) notes.push(`Antigravity in T3 Code: copied to ${profiles.length} profile(s); start a new Antigravity thread.`);
+  return null;
+}
+
 const agents = [
   ['Claude Code', 'claude', setupClaude],
   ['Codex', 'codex', setupCodex],
   ['OpenCode', 'opencode', setupOpenCode],
+  ['Antigravity', 'agy', setupAntigravity],
 ].filter(([, cmd]) => run(cmd, ['--version']).status === 0);
-if (!agents.length) fail('None of claude, codex or opencode is on PATH. Install one, then run this again.');
+if (!agents.length) fail('None of claude, codex, opencode or agy is on PATH. Install one, then run this again.');
 console.log(`Found: ${agents.map(([name]) => name).join(', ')}`);
 
 const token = args.includes('--token-stdin')
@@ -196,8 +236,9 @@ for (const [name, , setup] of agents) {
   failed ||= Boolean(problem);
 }
 
-console.log(`\nThe token is stored in plain text in:\n${stored.map((s) => `  ${s}`).join('\n')}`);
+if (stored.length) console.log(`\nThe token is stored in plain text in:\n${stored.map((s) => `  ${s}`).join('\n')}`);
 console.log('Restart open terminals, IDEs and agent apps so they pick it up.');
 if (agents.some(([name]) => name === 'OpenCode')) console.log('OpenCode: also run `opencode service restart`.');
+for (const note of notes) console.log(note);
 console.log('Run this again to replace the token.');
 if (failed) process.exit(1);
