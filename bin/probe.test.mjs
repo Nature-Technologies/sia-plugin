@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { CORE_TOOLS, describeTools, probeAuth, probeTools } from './probe.mjs';
+import { CORE_TOOLS, describeTools, probeAuth, probeTools, savedToken } from './probe.mjs';
 
 const ALL = [...CORE_TOOLS, 'list_projects', 'list_organizations', 'list_products', 'get_product', 'create_flow'];
 
@@ -70,6 +70,22 @@ test('T-F234-19 probeAuth tells a server with browser sign-in from one that only
   assert.equal(await probeAuth({ url: 'u', fetchImpl: answer(401) }), 'token-only');
   assert.equal(await probeAuth({ url: 'u', fetchImpl: answer(502) }), null);
   assert.equal(await probeAuth({ url: 'u', fetchImpl: async () => { throw new Error('x'); } }), null);
+});
+
+test('T-F234-19 savedToken finds an earlier token wherever it is kept, and only for the same server', () => {
+  const url = 'https://a/mcp', defaultUrl = 'https://a/mcp';
+  const none = { env: {}, claudeEnv: {}, codexToml: '', siaEnv: '', url, defaultUrl };
+  assert.equal(savedToken(none), null);
+  assert.deepEqual(savedToken({ ...none, env: { SIA_MCP_TOKEN: 'sia_e' } }), { token: 'sia_e', from: 'environment' });
+  assert.deepEqual(savedToken({ ...none, claudeEnv: { SIA_MCP_TOKEN: 'sia_c' } }), { token: 'sia_c', from: 'file' });
+  const toml = '[a]\nx = 1\n\n[mcp_servers.shipitanyway]\nurl = "https://a/mcp"\nhttp_headers = { Authorization = "Bearer sia_x" }\n\n[b]\nurl = "https://z"\n';
+  assert.deepEqual(savedToken({ ...none, codexToml: toml }), { token: 'sia_x', from: 'file' });
+  assert.deepEqual(savedToken({ ...none, codexToml: toml.replaceAll('\n', '\r\n') }), { token: 'sia_x', from: 'file' });
+  assert.deepEqual(savedToken({ ...none, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n" }), { token: 'sia_s', from: 'file' });
+  // A token saved for one server is never offered to another.
+  const all = { env: { SIA_MCP_TOKEN: 'sia_e' }, claudeEnv: { SIA_MCP_TOKEN: 'sia_c' }, codexToml: toml, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n", url: 'https://other/mcp', defaultUrl };
+  assert.equal(savedToken(all), null);
+  assert.deepEqual(savedToken({ ...all, claudeEnv: { SIA_MCP_TOKEN: 'sia_c', SIA_MCP_URL: 'https://other/mcp' } }), { token: 'sia_c', from: 'file' });
 });
 
 test('T-F234-19 the plugin configs never send an empty key as Authorization', async () => {

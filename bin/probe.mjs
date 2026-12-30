@@ -49,6 +49,26 @@ export async function probeTools({ url, token, sessionId, fetchImpl = fetch }) {
   }
 }
 
+/** The plugin's Codex table (and its subtables) in config.toml. */
+export const CODEX_TABLE = /^\[mcp_servers\.shipitanyway(\.[^\]]*)?\][^]*?(?=^\[(?!mcp_servers\.shipitanyway[.\]])|(?![^]))/gm;
+
+/**
+ * A token from an earlier setup, or null. Only one that was saved for this server: a token is never sent to another.
+ * `from` is 'environment' when the agents already read it from there, so it need not be written anywhere.
+ */
+export function savedToken({ env, claudeEnv, codexToml, siaEnv, url, defaultUrl }) {
+  const table = (codexToml.match(CODEX_TABLE) ?? []).join('\n');
+  const shell = (name) => new RegExp(`^export ${name}='([^']*)'`, 'm').exec(siaEnv)?.[1];
+  const places = [
+    ['environment', env.SIA_MCP_TOKEN, env.SIA_MCP_URL],
+    ['file', claudeEnv.SIA_MCP_TOKEN, claudeEnv.SIA_MCP_URL],
+    ['file', /Bearer (sia_[A-Za-z0-9_-]+)/.exec(table)?.[1], /^url = "([^"]*)"/m.exec(table)?.[1]],
+    ['file', shell('SIA_MCP_TOKEN'), shell('SIA_MCP_URL')],
+  ];
+  const hit = places.find(([, token, savedUrl]) => token && (savedUrl || defaultUrl) === url);
+  return hit ? { token: hit[1], from: hit[0] } : null;
+}
+
 /** How people without a token connect: 'browser' when the server points to its sign-in, 'token-only' when it does not, null when it did not answer. */
 export async function probeAuth({ url, fetchImpl = fetch }) {
   try {
