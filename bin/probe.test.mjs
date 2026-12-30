@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { CORE_TOOLS, describeTools, probeAuth, probeTools, savedToken } from './probe.mjs';
+import { CORE_TOOLS, describeTools, probeAuth, probeTools, savedTokens } from './probe.mjs';
 
 const ALL = [...CORE_TOOLS, 'list_projects', 'list_organizations', 'list_products', 'get_product', 'create_flow'];
 
@@ -72,20 +72,24 @@ test('T-F234-19 probeAuth tells a server with browser sign-in from one that only
   assert.equal(await probeAuth({ url: 'u', fetchImpl: async () => { throw new Error('x'); } }), null);
 });
 
-test('T-F234-19 savedToken finds an earlier token wherever it is kept, and only for the same server', () => {
+test('T-F234-19 savedTokens finds earlier tokens wherever it is kept, and only for the same server', () => {
   const url = 'https://a/mcp', defaultUrl = 'https://a/mcp';
   const none = { env: {}, claudeEnv: {}, codexToml: '', siaEnv: '', url, defaultUrl };
-  assert.equal(savedToken(none), null);
-  assert.deepEqual(savedToken({ ...none, env: { SIA_MCP_TOKEN: 'sia_e' } }), { token: 'sia_e', from: 'environment' });
-  assert.deepEqual(savedToken({ ...none, claudeEnv: { SIA_MCP_TOKEN: 'sia_c' } }), { token: 'sia_c', from: 'file' });
+  assert.deepEqual(savedTokens(none), []);
+  assert.deepEqual(savedTokens({ ...none, env: { SIA_MCP_TOKEN: 'sia_e' } }), [{ token: 'sia_e', from: 'environment' }]);
+  assert.deepEqual(savedTokens({ ...none, claudeEnv: { SIA_MCP_TOKEN: 'sia_c' } }), [{ token: 'sia_c', from: 'file' }]);
   const toml = '[a]\nx = 1\n\n[mcp_servers.shipitanyway]\nurl = "https://a/mcp"\nhttp_headers = { Authorization = "Bearer sia_x" }\n\n[b]\nurl = "https://z"\n';
-  assert.deepEqual(savedToken({ ...none, codexToml: toml }), { token: 'sia_x', from: 'file' });
-  assert.deepEqual(savedToken({ ...none, codexToml: toml.replaceAll('\n', '\r\n') }), { token: 'sia_x', from: 'file' });
-  assert.deepEqual(savedToken({ ...none, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n" }), { token: 'sia_s', from: 'file' });
+  assert.deepEqual(savedTokens({ ...none, codexToml: toml }), [{ token: 'sia_x', from: 'file' }]);
+  assert.deepEqual(savedTokens({ ...none, codexToml: toml.replaceAll('\n', '\r\n') }), [{ token: 'sia_x', from: 'file' }]);
+  assert.deepEqual(savedTokens({ ...none, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n" }), [{ token: 'sia_s', from: 'file' }]);
   // A token saved for one server is never offered to another.
   const all = { env: { SIA_MCP_TOKEN: 'sia_e' }, claudeEnv: { SIA_MCP_TOKEN: 'sia_c' }, codexToml: toml, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n", url: 'https://other/mcp', defaultUrl };
-  assert.equal(savedToken(all), null);
-  assert.deepEqual(savedToken({ ...all, claudeEnv: { SIA_MCP_TOKEN: 'sia_c', SIA_MCP_URL: 'https://other/mcp' } }), { token: 'sia_c', from: 'file' });
+  assert.deepEqual(savedTokens(all), []);
+  assert.deepEqual(savedTokens({ ...all, claudeEnv: { SIA_MCP_TOKEN: 'sia_c', SIA_MCP_URL: 'https://other/mcp' } }), [{ token: 'sia_c', from: 'file' }]);
+  // Every place counts, once each: the first may hold a dead token.
+  assert.deepEqual(savedTokens({ ...none, env: { SIA_MCP_TOKEN: 'sia_e' }, claudeEnv: { SIA_MCP_TOKEN: 'sia_e' }, siaEnv: "export SIA_MCP_TOKEN='sia_s'\n" }), [{ token: 'sia_e', from: 'environment' }, { token: 'sia_s', from: 'file' }]);
+  // Checked before it is sent anywhere.
+  assert.deepEqual(savedTokens({ ...none, claudeEnv: { SIA_MCP_TOKEN: 'sia_x"; rm' }, env: { SIA_MCP_TOKEN: 'other' } }), []);
 });
 
 test('T-F234-19 the plugin configs never send an empty key as Authorization', async () => {
@@ -94,6 +98,8 @@ test('T-F234-19 the plugin configs never send an empty key as Authorization', as
   assert.deepEqual(claude.headers, { 'X-SIA-Token': '${SIA_MCP_TOKEN:-}' });
   assert.equal(claude.oauth.clientId, 'sia-plugin-claude-code');
   const codex = await read('../codex/mcp.json');
-  assert.equal(codex.bearer_token_env_var, 'SIA_MCP_TOKEN');
+  // With bearer_token_env_var, Codex ignores a browser sign-in, even while the variable is unset.
+  assert.equal(codex.bearer_token_env_var, undefined);
+  assert.deepEqual(codex.env_http_headers, { 'X-SIA-Token': 'SIA_MCP_TOKEN' });
   assert.equal(codex.oauth.clientId, 'sia-plugin-codex');
 });

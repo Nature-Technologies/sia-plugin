@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { CODEX_TABLE, describeTools, probeAuth, probeTools, savedToken } from './probe.mjs';
+import { CODEX_TABLE, describeTools, probeAuth, probeTools, savedTokens, TOKEN } from './probe.mjs';
 
 const REPO = 'https://github.com/Nature-Technologies/sia-plugin.git';
 const DEFAULT_URL = 'https://sia.inworkglobal.com/mcp';
@@ -61,6 +61,7 @@ function promptHidden(question) {
   });
 }
 
+// False when the server rejects the token.
 async function checkToken(token) {
   let res;
   try {
@@ -78,17 +79,18 @@ async function checkToken(token) {
       signal: AbortSignal.timeout(15000),
     });
   } catch (error) {
-    console.warn(`! Could not reach ${url} (${error.cause?.code ?? error.message}); storing the token unchecked.`);
-    return;
+    console.warn(`! Could not reach ${url} (${error.cause?.code ?? error.message}); using the token unchecked.`);
+    return true;
   }
-  if (res.status === 401 || res.status === 403) fail(`${url} rejected the token (HTTP ${res.status}). Run again with --token to set another one, or remove SIA_MCP_TOKEN to connect in the browser.`);
-  if (!res.ok) { console.warn(`! ${url} answered HTTP ${res.status}; storing the token anyway.`); return; }
+  if (res.status === 401 || res.status === 403) return false;
+  if (!res.ok) { console.warn(`! ${url} answered HTTP ${res.status}; using the token anyway.`); return true; }
   console.log(`✔ Token accepted by ${url}`);
   const sessionId = res.headers.get('mcp-session-id');
   await res.body?.cancel().catch(() => {}); // the initialize reply is not needed: never leave it half-read
   // The server shows only the tools the token's scopes allow: say whether the ones the plugin needs are there.
   const line = describeTools(await probeTools({ url, token, sessionId }));
   if (line) (line.level === 'warn' ? console.warn : console.log)(line.text);
+  return true;
 }
 
 const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
@@ -104,7 +106,7 @@ function setupClaude(token) {
   const file = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude'), 'settings.json');
   let settings;
   try { settings = readJson(file); } catch { return `could not parse ${file}; fix it and run again`; }
-  // Without a token, one saved earlier belongs to another server (savedToken found none for this one): remove it.
+  // Without a token, one saved earlier belongs to another server or no longer works: remove it.
   // A token from the environment may come from this very file: leave it.
   if (!inEnvironment && (token || customUrl || settings.env?.SIA_MCP_URL || settings.env?.SIA_MCP_TOKEN)) {
     settings.env = { ...settings.env };
@@ -141,7 +143,7 @@ function setupCodex(token) {
     if (kept !== old) write(file, kept);
     return null;
   }
-  const table = `[mcp_servers.shipitanyway]\nurl = ${JSON.stringify(url)}\n${token ? `http_headers = { Authorization = ${JSON.stringify(`Bearer ${token}`)} }\n` : inEnvironment ? 'bearer_token_env_var = "SIA_MCP_TOKEN"\n' : ''}`;
+  const table = `[mcp_servers.shipitanyway]\nurl = ${JSON.stringify(url)}\n${token ? `http_headers = { Authorization = ${JSON.stringify(`Bearer ${token}`)} }\n` : inEnvironment ? 'env_http_headers = { "X-SIA-Token" = "SIA_MCP_TOKEN" }\n' : ''}`;
   write(file, `${kept.trimEnd()}${kept.trim() ? '\n\n' : ''}${table}`);
   if (token) stored.push(file);
   return null;
@@ -201,7 +203,7 @@ const readText = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 function findSaved() {
   let claudeEnv = {};
   try { claudeEnv = readJson(path.join(process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude'), 'settings.json')).env ?? {}; } catch { /* setupClaude reports the broken file */ }
-  return savedToken({
+  return savedTokens({
     env: process.env, claudeEnv, url, defaultUrl: DEFAULT_URL,
     codexToml: readText(path.join(process.env.CODEX_HOME || path.join(homedir(), '.codex'), 'config.toml')),
     siaEnv: readText(path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'sia', 'env')),
@@ -209,14 +211,24 @@ function findSaved() {
 }
 const askToken = () => promptHidden('ShipItAnyway MCP token (sia_…, from ShipItAnyway → Access): ');
 
+// A token the person typed in: a wrong one stops the install.
+async function typed(value) {
+  if (!TOKEN.test(value)) fail('That does not look like a ShipItAnyway token (sia_…).');
+  if (!await checkToken(value)) fail(`${url} rejected the token. Create a new one in ShipItAnyway → Access, or run without --token to connect in the browser.`);
+  return value;
+}
+
 let token = null;
 let inEnvironment = false; // SIA_MCP_TOKEN is set and every agent reads it: nothing to store
-if (args.includes('--token-stdin')) token = readFileSync(0, 'utf8').trim();
-else if (args.includes('--token')) token = await askToken();
+if (args.includes('--token-stdin')) token = await typed(readFileSync(0, 'utf8').trim());
+else if (args.includes('--token')) token = await typed(await askToken());
 else {
-  const saved = findSaved();
+  let saved = null;
+  for (const s of findSaved()) {
+    if (await checkToken(s.token)) { saved = s; break; }
+    console.warn(`! The saved token ${s.token.slice(0, 8)}… no longer works on ${url}. Ignoring it.`);
+  }
   if (saved) {
-    await checkToken(saved.token);
     inEnvironment = saved.from === 'environment';
     if (!inEnvironment) token = saved.token;
     console.log(`Using the token that is already ${inEnvironment ? 'set in SIA_MCP_TOKEN' : 'stored'}. Run with --token to change it.`);
@@ -224,14 +236,9 @@ else {
     const auth = await probeAuth({ url });
     if (auth === 'token-only') {
       console.log(`${url} has no browser sign-in yet, so it needs an API token.`);
-      token = await askToken();
+      token = await typed(await askToken());
     } else if (!auth) console.warn(`! Could not check ${url}; installing without a token.`);
   }
-}
-if (token !== null) {
-  // The token is written into JSON, TOML and shell files; this keeps it free of characters that need quoting.
-  if (!/^sia_[A-Za-z0-9_-]+$/.test(token)) fail('That does not look like a ShipItAnyway token (sia_…).');
-  if (args.includes('--token') || args.includes('--token-stdin') || !findSaved()) await checkToken(token);
 }
 
 const stored = [];
@@ -249,6 +256,9 @@ if (token) {
   const LOGIN = { 'Claude Code': 'claude mcp login plugin:sia:shipitanyway', Codex: 'codex mcp login shipitanyway', OpenCode: 'opencode mcp auth shipitanyway' };
   console.log(`\nRestart open agent apps, then connect in the browser:\n${agents.map(([name]) => `  ${name}: ${LOGIN[name]}`).join('\n')}`);
   if (agents.length > 1) console.log('Sign in once in each agent. They all share one key.');
+}
+if (process.env.SIA_MCP_TOKEN && !inEnvironment && process.env.SIA_MCP_TOKEN !== token) {
+  console.warn(`! SIA_MCP_TOKEN is still set in this terminal, with a token that is not for ${url} or no longer works. Agents started from here would send it. Unset it, and remove it from your shell profile if it is there.`);
 }
 if (agents.some(([name]) => name === 'OpenCode')) console.log('OpenCode: also run `opencode service restart`.');
 if (token) console.log('Run this again with --token to replace the token.');

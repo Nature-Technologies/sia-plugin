@@ -76,7 +76,7 @@ Then restart open terminals and agent apps (OpenCode: `opencode service restart`
 and does not offer the browser sign-in; a token that is already set keeps working. `--token-stdin` pipes the token in.
 
 `--url https://<host>/mcp` selects a self-hosted server, with or without a token. **Upgrade a self-hosted server before this
-plugin:** Claude Code sends `SIA_MCP_TOKEN` as the `X-SIA-Token` header, which older servers do not read.
+plugin:** Claude Code and Codex send `SIA_MCP_TOKEN` as the `X-SIA-Token` header, which older servers do not read.
 
 The rest of this page is the manual setup.
 
@@ -221,7 +221,7 @@ Codex plugin MCP config has no URL variables. To use another instance, add a ser
 ```toml
 [mcp_servers.shipitanyway]
 url = "https://<host>/mcp"
-bearer_token_env_var = "SIA_MCP_TOKEN"
+env_http_headers = { "X-SIA-Token" = "SIA_MCP_TOKEN" }
 ```
 
 ## OpenCode (v2)

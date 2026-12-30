@@ -49,14 +49,17 @@ export async function probeTools({ url, token, sessionId, fetchImpl = fetch }) {
   }
 }
 
+/** Tokens are written into JSON, TOML and shell files: this keeps them free of characters that need quoting. */
+export const TOKEN = /^sia_[A-Za-z0-9_-]+$/;
+
 /** The plugin's Codex table (and its subtables) in config.toml. */
 export const CODEX_TABLE = /^\[mcp_servers\.shipitanyway(\.[^\]]*)?\][^]*?(?=^\[(?!mcp_servers\.shipitanyway[.\]])|(?![^]))/gm;
 
 /**
- * A token from an earlier setup, or null. Only one that was saved for this server: a token is never sent to another.
+ * The tokens from earlier setups, best place first. Only well-formed ones saved for this server: a token is never sent to another.
  * `from` is 'environment' when the agents already read it from there, so it need not be written anywhere.
  */
-export function savedToken({ env, claudeEnv, codexToml, siaEnv, url, defaultUrl }) {
+export function savedTokens({ env, claudeEnv, codexToml, siaEnv, url, defaultUrl }) {
   const table = (codexToml.match(CODEX_TABLE) ?? []).join('\n');
   const shell = (name) => new RegExp(`^export ${name}='([^']*)'`, 'm').exec(siaEnv)?.[1];
   const places = [
@@ -65,8 +68,9 @@ export function savedToken({ env, claudeEnv, codexToml, siaEnv, url, defaultUrl 
     ['file', /Bearer (sia_[A-Za-z0-9_-]+)/.exec(table)?.[1], /^url = "([^"]*)"/m.exec(table)?.[1]],
     ['file', shell('SIA_MCP_TOKEN'), shell('SIA_MCP_URL')],
   ];
-  const hit = places.find(([, token, savedUrl]) => token && (savedUrl || defaultUrl) === url);
-  return hit ? { token: hit[1], from: hit[0] } : null;
+  return places.filter(([, token, savedUrl], i) => TOKEN.test(token ?? '') && (savedUrl || defaultUrl) === url
+    && places.findIndex(([, t, u]) => t === token && (u || defaultUrl) === url) === i)
+    .map(([from, token]) => ({ token, from }));
 }
 
 /** How people without a token connect: 'browser' when the server points to its sign-in, 'token-only' when it does not, null when it did not answer. */
