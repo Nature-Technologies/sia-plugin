@@ -49,6 +49,21 @@ export async function probeTools({ url, token, sessionId, fetchImpl = fetch }) {
   }
 }
 
+/** How people without a token connect: 'browser' when the server points to its sign-in, 'token-only' when it does not, null when it did not answer. */
+export async function probeAuth({ url, fetchImpl = fetch }) {
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }), signal: AbortSignal.timeout(15000),
+    });
+    await res.body?.cancel().catch(() => {});
+    if (res.status !== 401) return null;
+    return /resource_metadata=/.test(res.headers.get('www-authenticate') ?? '') ? 'browser' : 'token-only';
+  } catch {
+    return null;
+  }
+}
+
 /** The installer's line for a probe result; a hint only when tools the plugin needs are missing. */
 export function describeTools(result) {
   if (!result) return null;

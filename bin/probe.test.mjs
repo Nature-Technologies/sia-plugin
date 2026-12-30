@@ -3,7 +3,8 @@
 // across pages, the session always closed, and a warning only when tools the plugin needs are missing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CORE_TOOLS, describeTools, probeTools } from './probe.mjs';
+import { readFile } from 'node:fs/promises';
+import { CORE_TOOLS, describeTools, probeAuth, probeTools } from './probe.mjs';
 
 const ALL = [...CORE_TOOLS, 'list_projects', 'list_organizations', 'list_products', 'get_product', 'create_flow'];
 
@@ -60,4 +61,23 @@ test('any failure (no session, bad reply, network) gives no result and still clo
   assert.equal(await probeTools({ url: 'u', token: 't', sessionId: 's', fetchImpl: broken }), null);
   assert.equal(calls.at(-1), 'DELETE');
   assert.equal(describeTools(null), null);
+});
+
+// #234: may people connect to this server in the browser?
+test('T-F234-19 probeAuth tells a server with browser sign-in from one that only takes a token', async () => {
+  const answer = (status, headers = {}) => async () => new Response('{}', { status, headers });
+  assert.equal(await probeAuth({ url: 'u', fetchImpl: answer(401, { 'www-authenticate': 'Bearer resource_metadata="https://x/.well-known/oauth-protected-resource"' }) }), 'browser');
+  assert.equal(await probeAuth({ url: 'u', fetchImpl: answer(401) }), 'token-only');
+  assert.equal(await probeAuth({ url: 'u', fetchImpl: answer(502) }), null);
+  assert.equal(await probeAuth({ url: 'u', fetchImpl: async () => { throw new Error('x'); } }), null);
+});
+
+test('T-F234-19 the plugin configs never send an empty key as Authorization', async () => {
+  const read = async (f) => JSON.parse(await readFile(new URL(f, import.meta.url), 'utf8')).mcpServers.shipitanyway;
+  const claude = await read('../.mcp.json');
+  assert.deepEqual(claude.headers, { 'X-SIA-Token': '${SIA_MCP_TOKEN:-}' });
+  assert.equal(claude.oauth.clientId, 'sia-plugin-claude-code');
+  const codex = await read('../codex/mcp.json');
+  assert.equal(codex.bearer_token_env_var, 'SIA_MCP_TOKEN');
+  assert.equal(codex.oauth.clientId, 'sia-plugin-codex');
 });

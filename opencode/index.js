@@ -39,8 +39,10 @@ export default {
       editor.set('shipitanyway', {
         type: 'remote',
         url: process.env.SIA_MCP_URL || 'https://sia.inworkglobal.com/mcp',
-        headers: { Authorization: `Bearer ${process.env.SIA_MCP_TOKEN ?? ''}` },
-        oauth: false,
+        // With SIA_MCP_TOKEN the key goes in the header; without it OpenCode signs in through the browser.
+        ...(process.env.SIA_MCP_TOKEN
+          ? { headers: { Authorization: `Bearer ${process.env.SIA_MCP_TOKEN}` }, oauth: false }
+          : { oauth: { client_id: 'sia-plugin-opencode' } }),
       })
     })
 
