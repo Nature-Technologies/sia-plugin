@@ -2,8 +2,8 @@
 
 ShipItAnyway for coding agents. One repository, installable in **Claude Code**, **Codex** and **OpenCode**:
 
-- **MCP connection** to a hosted ShipItAnyway server (`shipitanyway`), authenticated with a bearer token from
-  the `SIA_MCP_TOKEN` environment variable.
+- **MCP connection** to a hosted ShipItAnyway server (`shipitanyway`). You sign in through the browser, or
+  set a token in the `SIA_MCP_TOKEN` environment variable.
 - **Skills** in `skills/` (Agent Skills format, `SKILL.md`):
   - `sia-system-model`: model an unfamiliar system from its code, its requirements, a live site or a mix, as an
     end-user ontology with Mermaid diagrams, a requirements gap list and a check plan (references: model
@@ -29,16 +29,42 @@ The MCP server itself is part of the ShipItAnyway app (`mcp-server/` in the main
 
 ## Quick install
 
-Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`), and an API token from
-ShipItAnyway → Access, created with the **SIA plugin (MCP)** preset.
+Needs Node 18+, GitHub access to this repository (`gh auth login && gh auth setup-git`) and a ShipItAnyway account.
 
 ```bash
 npx github:Nature-Technologies/sia-plugin
 ```
 
-It finds which of `claude`, `codex` and `opencode` are installed, asks for the token (hidden), checks it against
-the server, installs the plugin in each agent, and stores the token where that agent reads it, desktop apps
-included:
+It finds which of `claude`, `codex` and `opencode` are installed and installs the plugin in each. Then restart open agent
+apps and connect.
+
+## Connect in the browser
+
+| Agent | Command | Or |
+| --- | --- | --- |
+| Claude Code | `claude mcp login plugin:sia:shipitanyway` | `/mcp` → `plugin:sia:shipitanyway` → Authenticate |
+| Codex | `codex mcp login shipitanyway` | |
+| OpenCode | `opencode mcp auth shipitanyway` | `/mcps` |
+
+Your browser opens ShipItAnyway. Sign in if asked, check the app's name, and click **Authorize**. There is no key to copy and
+no admin to ask. The agent gets the same access as your account, and an admin can limit or stop it.
+
+If your account only has a key that an admin made, the page offers **Replace key**. The old key then stops working everywhere.
+
+### Several agents or computers
+
+Sign in once in each one. They all share **one key per account**, so connecting another does not disconnect the first. **Revoke** and
+**Replace** (Account settings → Plugin key) disconnect all of them; sign in again to get the new key.
+
+## Use a token instead
+
+For CI, machines without a browser and service accounts, or a server that has no browser sign-in yet:
+
+```bash
+npx github:Nature-Technologies/sia-plugin --token
+```
+
+It asks for the token (hidden), checks it against the server and stores it where each agent reads it, desktop apps included:
 
 | Agent | Token stored in |
 | --- | --- |
@@ -46,13 +72,17 @@ included:
 | Codex | `[mcp_servers.shipitanyway]` in `~/.codex/config.toml` |
 | OpenCode | user environment variable (Windows), or `~/.config/sia/env` (owner-only), loaded from `~/.zshrc` / `~/.bashrc` + `~/.profile` |
 
-Then restart open terminals and agent apps (OpenCode: `opencode service restart`). Run it again to replace the
-token. Options: `--url https://<host>/mcp` for a self-hosted server; `--token-stdin` to pipe the token in
-(for scripts, or a terminal where the hidden prompt doesn't work). The rest of this page is the manual setup.
+Then restart open terminals and agent apps (OpenCode: `opencode service restart`). While `SIA_MCP_TOKEN` is set, the agent uses it
+and does not offer the browser sign-in; a token that is already set keeps working. `--token-stdin` pipes the token in.
+
+`--url https://<host>/mcp` selects a self-hosted server, with or without a token. **Upgrade a self-hosted server before this
+plugin:** Claude Code and Codex send `SIA_MCP_TOKEN` as the `X-SIA-Token` header, which older servers do not read.
+
+The rest of this page is the manual setup.
 
 ## Before you install
 
-1. **Token.** In ShipItAnyway, open Access → API tokens → New API token, and click the **SIA plugin (MCP)**
+1. **Token (only without the browser sign-in).** In ShipItAnyway, open Access → API tokens → New API token, and click the **SIA plugin (MCP)**
    preset (or leave the scopes empty for the user's full access). An existing token can be changed the same way with
    **Edit**. The server shows only the tools the token's scopes allow, and each tool needs every scope its row lists:
 
@@ -146,11 +176,11 @@ plain text either way; if a file leaks, revoke the token in ShipItAnyway → Acc
 
 | Agent | What you see |
 | --- | --- |
-| Claude Code | `claude mcp list`: `plugin:sia:shipitanyway … ✘ Failed to connect … HTTP 401` |
-| Codex | No error: the `shipitanyway` tools are simply absent |
-| OpenCode | `opencode mcp list`: `✗ shipitanyway  failed: … (HTTP 401)` |
+| Claude Code | `claude mcp list`: `plugin:sia:shipitanyway … ! Needs authentication` |
+| Codex | `codex mcp list` lists the server, but its tools are absent until you sign in |
+| OpenCode | `opencode mcp list`: `shipitanyway` needs authentication |
 
-Check from the same place the agent starts: `echo ${SIA_MCP_TOKEN:+set}` (macOS/Linux) or
+Connect in the browser, or, if you meant to use a token, check from the same place the agent starts: `echo ${SIA_MCP_TOKEN:+set}` (macOS/Linux) or
 `[bool]$env:SIA_MCP_TOKEN` (PowerShell). An app started from the Dock or Start menu may still not see it;
 restart it after setting the variable, or use its config file as above.
 
@@ -178,7 +208,7 @@ codex plugin marketplace add https://github.com/Nature-Technologies/sia-plugin.g
 codex plugin add sia@sia
 ```
 
-Check it: `codex mcp list` shows `shipitanyway … SIA_MCP_TOKEN … Bearer token`.
+Check it: `codex mcp list` shows `shipitanyway`.
 
 **Updates.** Codex upgrades git marketplaces in the background each time it starts, so a new commit on `main`
 applies from the next session. Nothing to enable. Manual update: `codex plugin marketplace upgrade sia`.
@@ -191,7 +221,7 @@ Codex plugin MCP config has no URL variables. To use another instance, add a ser
 ```toml
 [mcp_servers.shipitanyway]
 url = "https://<host>/mcp"
-bearer_token_env_var = "SIA_MCP_TOKEN"
+env_http_headers = { "X-SIA-Token" = "SIA_MCP_TOKEN" }
 ```
 
 ## OpenCode (v2)
@@ -212,7 +242,8 @@ update: the same `opencode plugin update …` command.
 
 Any agent that reads Agent Skills can use `skills/` directly. Copy or link each folder in `skills/` into
 its skills folder (`~/.agents/skills`, `~/.claude/skills`, …). Then register the MCP server as streamable HTTP
-at the URL above, with the header `Authorization: Bearer <SIA_MCP_TOKEN>`. Update with `git pull`.
+at the URL above. An agent that supports MCP sign-in opens the browser; otherwise send the header
+`Authorization: Bearer <SIA_MCP_TOKEN>`. Update with `git pull`.
 
 ## Layout
 

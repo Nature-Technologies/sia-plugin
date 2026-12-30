@@ -49,6 +49,45 @@ export async function probeTools({ url, token, sessionId, fetchImpl = fetch }) {
   }
 }
 
+/** Tokens are written into JSON, TOML and shell files: this keeps them free of characters that need quoting. */
+export const TOKEN = /^sia_[A-Za-z0-9_-]+$/;
+
+/** The plugin's Codex table (and its subtables) in config.toml. */
+export const CODEX_TABLE = /^\[mcp_servers\.shipitanyway(\.[^\]]*)?\][^]*?(?=^\[(?!mcp_servers\.shipitanyway[.\]])|(?![^]))/gm;
+
+/**
+ * The tokens from earlier setups, best place first. Only well-formed ones saved for this server: a token is never sent to another.
+ * `from` is 'environment' when the agents already read it from there, so it need not be written anywhere.
+ */
+export function savedTokens({ env, claudeEnv, codexToml, siaEnv, url, defaultUrl }) {
+  const table = (codexToml.match(CODEX_TABLE) ?? []).join('\n');
+  const shell = (name) => new RegExp(`^export ${name}='([^']*)'`, 'm').exec(siaEnv)?.[1];
+  const places = [
+    ['environment', env.SIA_MCP_TOKEN, env.SIA_MCP_URL],
+    ['file', claudeEnv.SIA_MCP_TOKEN, claudeEnv.SIA_MCP_URL],
+    ['file', /Bearer (sia_[A-Za-z0-9_-]+)/.exec(table)?.[1], /^url = "([^"]*)"/m.exec(table)?.[1]],
+    ['file', shell('SIA_MCP_TOKEN'), shell('SIA_MCP_URL')],
+  ];
+  return places.filter(([, token, savedUrl], i) => TOKEN.test(token ?? '') && (savedUrl || defaultUrl) === url
+    && places.findIndex(([, t, u]) => t === token && (u || defaultUrl) === url) === i)
+    .map(([from, token]) => ({ token, from }));
+}
+
+/** How people without a token connect: 'browser' when the server points to its sign-in, 'token-only' when it does not, null when it did not answer. */
+export async function probeAuth({ url, fetchImpl = fetch }) {
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }), signal: AbortSignal.timeout(15000),
+    });
+    await res.body?.cancel().catch(() => {});
+    if (res.status !== 401) return null;
+    return /resource_metadata=/.test(res.headers.get('www-authenticate') ?? '') ? 'browser' : 'token-only';
+  } catch {
+    return null;
+  }
+}
+
 /** The installer's line for a probe result; a hint only when tools the plugin needs are missing. */
 export function describeTools(result) {
   if (!result) return null;
